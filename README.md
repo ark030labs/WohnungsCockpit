@@ -16,6 +16,10 @@ das für jedes Kriterium.
 Das Projekt ist ganz am Anfang. Was geplant ist und in welcher Reihenfolge, steht in der
 [ROADMAP](ROADMAP.md).
 
+Der zentrale Angebots-Feed läuft bereits: Eine Supabase Edge Function (`supabase/functions/fetch-offers`)
+ruft die Anbieter regelmäßig ab und schreibt in die Tabelle `offers`. Tabellen, Abruf-Regeln und
+Zeitplan stehen in `supabase/migrations/`, die Abruf-Logik in `lib/crawl.js`.
+
 ## Tests
 
 Voraussetzung: [Node.js](https://nodejs.org) ab Version 20. Es muss nichts installiert werden.

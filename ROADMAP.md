@@ -2,7 +2,9 @@
 
 Stand: 2026-11-12 – Phase 0 und Phase 1 abgeschlossen: Parser für alle 7 Anbieter (`providers/`),
 einheitliches Angebotsformat mit Bezirk/Ortsteil aus der Postleitzahl, Duplikat-Erkennung, Tests
-und ein Testlauf über alle aktuellen Angebote (`node tools/run-all.mjs`). Als Nächstes Phase 2.
+und ein Testlauf über alle aktuellen Angebote (`node tools/run-all.mjs`).
+Phase 2 läuft seit 12.11. abends: Tabellen `offers`/`provider_runs`, Abruf `fetch-offers` pro Anbieter
+per Zeitplan (3/5/15 Min.), Statusübersicht als View `provider_status`. Testwoche bis ca. 19.11.
 
 ## Ziel
 
@@ -72,10 +74,15 @@ Beides würde funktionieren. Ausschlaggebend:
 ### Phase 2 – Zentraler Angebots-Feed
 - Supabase-Tabellen: `offers` (Angebote) und `provider_runs` (Protokoll pro Abruf und Anbieter)
 - Lesen darf jeder, schreiben nur der Abruf
-- Abruf alle 5–10 Minuten, getrennt pro Anbieter (ein kaputter Anbieter bremst die anderen nicht)
+- Abruf getrennt pro Anbieter (ein kaputter Anbieter bremst die anderen nicht), Takt nach Aufwand:
+  alle 3 Min. (STADT UND LAND, HOWOGE, WBM), alle 5 Min. (degewo, Gewobag, GESOBAU), alle 15 Min.
+  (berlinovo)
 - Bei jedem Abruf nur die Trefferlisten bis zur letzten Seite; die einzelnen Angebotsseiten nur für
-  neue Angebote, einzeln und mit Pause – sonst sperren HOWOGE und berlinovo
-- Verschwundene Angebote werden als „nicht mehr verfügbar“ markiert, nicht gelöscht
+  neue Angebote, einzeln und mit Pause – sonst sperren HOWOGE und berlinovo. Höchstens 30 neue
+  Angebotsseiten pro Durchgang; dazu täglich ein Auffrischen bekannter Seiten (Mietänderungen)
+- Nach einer Sperre pausiert der Anbieter (1 Std., berlinovo 3 Std.) statt weiter anzuklopfen
+- Verschwundene Angebote werden als „nicht mehr verfügbar“ markiert, nicht gelöscht – erst wenn sie
+  2 Std. lang in keiner vollständigen Trefferliste standen (Trefferlisten wackeln manchmal)
 - Pro Angebot „zuerst gesehen“ / „zuletzt gesehen“ und Mietänderungen speichern
   (daraus später „seit 3 Tagen online“ bzw. „Miete gesenkt“)
 - Einfache Statusseite: wann welcher Anbieter zuletzt erfolgreich war, wie viele Angebote
