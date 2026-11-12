@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Heller und dunkler Modus folgen der Systemeinstellung (Tailwind-Standard). */
+:root {
+  color-scheme: light dark;
+}

@@ -5,6 +5,10 @@ einheitliches Angebotsformat mit Bezirk/Ortsteil aus der Postleitzahl, Duplikat-
 und ein Testlauf über alle aktuellen Angebote (`node tools/run-all.mjs`).
 Phase 2 läuft seit 12.11. abends: Tabellen `offers`/`provider_runs`, Abruf `fetch-offers` pro Anbieter
 per Zeitplan (3/5/15 Min.), Statusübersicht als View `provider_status`. Testwoche bis ca. 19.11.
+Phase 3 hat parallel begonnen: Vite + Tailwind, mobile Angebotsliste aus dem Feed (sortierbar,
+Stand der Anbieter unten auf der Seite), Filterfeld mit den vier Stufen und Live-Trefferzahl,
+Bewertung mit Begründung auf jeder Karte (`src/match.js`). Balkon, Aufzug und Vertragsart fehlen
+noch, weil die Parser sie (noch) nicht auslesen.
 
 ## Ziel
 

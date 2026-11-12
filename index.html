@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Aktuelle Wohnungsangebote der landeseigenen Berliner Wohnungsunternehmen an einem Ort." />
+    <meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)" />
+    <title>WohnungsCockpit</title>
+  </head>
+  <body class="bg-stone-100 text-stone-900 antialiased dark:bg-stone-900 dark:text-stone-100">
+    <header class="sticky top-0 z-10 border-b border-stone-200 bg-stone-100/95 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
+      <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+        <h1 class="text-lg font-semibold tracking-tight">WohnungsCockpit</h1>
+        <button id="open-filter" type="button" class="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700">
+          Filter <span id="filter-count" class="hidden rounded-full bg-teal-700 px-1.5 text-xs text-white dark:bg-teal-600"></span>
+        </button>
+      </div>
+      <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 pb-3">
+        <div class="min-w-0">
+          <p id="summary" class="text-sm font-medium" aria-live="polite">Lädt …</p>
+          <p id="freshness" class="text-xs text-stone-500 dark:text-stone-400"></p>
+        </div>
+        <label class="flex shrink-0 items-center gap-2 text-sm">
+          <span class="sr-only">Sortieren</span>
+          <select id="sort" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-700 dark:bg-stone-800">
+            <option value="best">passt am besten</option>
+            <option value="newest">neueste zuerst</option>
+            <option value="cheapest">günstigste zuerst</option>
+            <option value="largest">größte zuerst</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-2xl px-4 pb-16 pt-4">
+      <div id="message" class="hidden rounded-xl bg-white p-4 text-sm shadow-sm dark:bg-stone-800"></div>
+      <ul id="offers" class="grid gap-4"></ul>
+      <div id="hidden-box" class="mt-6 hidden text-center">
+        <button id="toggle-hidden" type="button" class="rounded-lg px-3 py-2 text-sm text-stone-600 underline-offset-2 hover:underline dark:text-stone-300"></button>
+      </div>
+      <ul id="hidden-offers" class="mt-4 grid gap-4"></ul>
+      <section id="status" class="mt-10 hidden">
+        <h2 class="mb-2 text-sm font-semibold text-stone-600 dark:text-stone-300">Stand der Anbieter</h2>
+        <ul id="status-list" class="divide-y divide-stone-200 rounded-xl bg-white text-sm shadow-sm dark:divide-stone-700 dark:bg-stone-800"></ul>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

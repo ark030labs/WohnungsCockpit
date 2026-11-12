@@ -20,9 +20,23 @@ Der zentrale Angebots-Feed läuft bereits: Eine Supabase Edge Function (`supabas
 ruft die Anbieter regelmäßig ab und schreibt in die Tabelle `offers`. Tabellen, Abruf-Regeln und
 Zeitplan stehen in `supabase/migrations/`, die Abruf-Logik in `lib/crawl.js`.
 
+Die App selbst (Phase 3) entsteht gerade: `index.html` und `src/`, gebaut mit Vite und Tailwind.
+Sie liest die Angebote direkt aus dem Feed (nur lesend) und zeigt sie als mobile Liste.
+
+## App lokal starten
+
+Voraussetzung: [Node.js](https://nodejs.org) ab Version 20.
+
+```
+npm install
+npm run dev
+```
+
+Dann im Browser http://localhost:5173 öffnen. `npm run build` erzeugt die fertige Seite in `dist/`.
+
 ## Tests
 
-Voraussetzung: [Node.js](https://nodejs.org) ab Version 20. Es muss nichts installiert werden.
+Für die Tests muss nichts installiert werden.
 
 ```
 npm test
