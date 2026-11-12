@@ -1,7 +1,8 @@
 # Roadmap: WohnungsCockpit
 
-Stand: 2026-11-12 – Phase 0 abgeschlossen. Phase 1 läuft: Angebotsformat (`lib/offer.js`) und
-Hilfsfunktionen (`lib/parse-helpers.js`) mit Tests stehen; als Nächstes die Parser pro Anbieter.
+Stand: 2026-11-12 – Phase 0 abgeschlossen. Phase 1 läuft: Angebotsformat (`lib/offer.js`),
+Hilfsfunktionen (`lib/parse-helpers.js`) und Parser für alle 7 Anbieter (`providers/`) mit Tests
+stehen; als Nächstes die Zuordnung Postleitzahl → Bezirk/Ortsteil.
 
 ## Ziel
 
