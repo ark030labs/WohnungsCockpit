@@ -1,0 +1,14 @@
+{
+  "name": "wohnungscockpit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sammelt die Angebote der landeseigenen Berliner Wohnungsunternehmen und bewertet sie nach dem eigenen Suchprofil.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

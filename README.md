@@ -16,6 +16,14 @@ das für jedes Kriterium.
 Das Projekt ist ganz am Anfang. Was geplant ist und in welcher Reihenfolge, steht in der
 [ROADMAP](ROADMAP.md).
 
+## Tests
+
+Voraussetzung: [Node.js](https://nodejs.org) ab Version 20. Es muss nichts installiert werden.
+
+```
+npm test
+```
+
 ## Lizenz
 
 [MIT](LICENSE)
