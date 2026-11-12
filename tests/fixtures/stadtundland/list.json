@@ -1,0 +1,130 @@
+{
+  "data": [
+    {
+      "headline": "Gemütliche Neubauwohnung mit Balkon mit WBS 160/180/220!",
+      "address": {
+        "postal_code": "12353",
+        "city": "Berlin",
+        "street": "Dröpkeweg",
+        "house_number": "9",
+        "precinct": "Buckow"
+      },
+      "details": {
+        "immoNumber": "1001/5276/00020",
+        "immoType": "wohnung",
+        "immoSubType": "ETAGE",
+        "livingSpace": "69.01",
+        "rooms": "3.00",
+        "wheelchairFriendly": false,
+        "seniorsFriendly": false,
+        "barrierFree": false
+      },
+      "costs": {
+        "coldRent": "793,62",
+        "warmRent": "1.028,94",
+        "additionalCosts": "152,51",
+        "heatingCosts": "82,81",
+        "totalRent": "1.028,94",
+        "deposit": "2.380,86",
+        "discount": "0.00"
+      },
+      "image": {
+        "filename": "wohnungshelden/stadt_und_land_5ae9ae83-6bac-4476-b133-99515ceb77ec.jpg",
+        "alt": "Musterfoto-Wohnzimmer (3)",
+        "format": "image/jpeg"
+      }
+    },
+    {
+      "headline": "Großzügige 2-Zimmer-Dachgeschosswohnung mit Dachterrasse",
+      "address": {
+        "postal_code": "12439",
+        "city": "Berlin",
+        "street": "Bruno-Bürgel-Weg",
+        "house_number": "41 A",
+        "precinct": "Niederschöneweide 2"
+      },
+      "details": {
+        "immoNumber": "1001/5106/00088",
+        "immoType": "wohnung",
+        "immoSubType": "DACHGESCHOSS",
+        "livingSpace": "67.20",
+        "rooms": "2.00",
+        "wheelchairFriendly": false,
+        "seniorsFriendly": true,
+        "barrierFree": false
+      },
+      "costs": {
+        "coldRent": "1.092",
+        "warmRent": "1.321",
+        "additionalCosts": "154",
+        "heatingCosts": "75",
+        "totalRent": "1.321",
+        "deposit": "3.276",
+        "discount": "0.00"
+      },
+      "image": {
+        "filename": "wohnungshelden/stadt_und_land_8b417cce-7244-495a-889b-b5001bdfcf2e.jpg",
+        "alt": "Terrasse",
+        "format": "image/jpeg"
+      }
+    },
+    {
+      "headline": "Attraktive 4-Zimmer-Wohnung mit Gäste-WC und Abstellraum",
+      "address": {
+        "postal_code": "12487",
+        "city": "Berlin",
+        "street": "Vereinsstr.",
+        "house_number": "16",
+        "precinct": "Johannisthal Nord"
+      },
+      "details": {
+        "immoNumber": "1001/5156/00118",
+        "immoType": "wohnung",
+        "immoSubType": "ERDGESCHOSS",
+        "livingSpace": "87.36",
+        "rooms": "4.00",
+        "wheelchairFriendly": false,
+        "seniorsFriendly": false,
+        "barrierFree": false
+      },
+      "costs": {
+        "coldRent": "1.486,87",
+        "warmRent": "1.799,87",
+        "additionalCosts": "205",
+        "heatingCosts": "108",
+        "totalRent": "1.799,87",
+        "deposit": "4.460,61",
+        "discount": "0.00"
+      },
+      "image": {
+        "filename": "wohnungshelden/stadt_und_land_faae47ac-a3f8-47a2-98cd-8ec29b1cc4d9.jpg",
+        "alt": "Außenansicht",
+        "format": "image/jpeg"
+      }
+    },
+    {
+      "headline": "Gensweg 2, Garage",
+      "address": {
+        "postal_code": "12349",
+        "city": "Berlin",
+        "street": "Gensweg",
+        "house_number": "2",
+        "precinct": "Buckower Felder"
+      },
+      "details": {
+        "immoNumber": "1001/5147/42028",
+        "immoType": "parken",
+        "immoSubType": "STELLPLATZ"
+      },
+      "costs": {
+        "coldRent": "90"
+      },
+      "image": {
+        "filename": "wohnungshelden/stadt_und_land_20a5f346-71fe-4886-bbc8-bf7b44970bda.jpg",
+        "alt": "Am Gensweg 2-1",
+        "format": "image/jpeg"
+      }
+    }
+  ],
+  "count": 99
+}

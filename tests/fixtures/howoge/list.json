@@ -1,0 +1,118 @@
+{
+  "immocount": 263,
+  "teasercount": 187,
+  "immoobjects": [
+    {
+      "uid": 8483,
+      "title": "Franz-Schmidt-Straße 13, 13125 Berlin",
+      "image": "/fileadmin/promos/downloadedImages/0a000ad345d27f1c21ae23c5216339ce_w480.jpeg",
+      "district": "Buch",
+      "rent": 1053,
+      "area": 55,
+      "rooms": 2,
+      "wbs": "nein",
+      "features": [
+        "Terrasse",
+        "Bad mit Dusche",
+        "Bad mit Fenster",
+        "offene Küche",
+        "Fußbodenheizung",
+        "Zentralheizung",
+        "KabelTV-Anschluss",
+        "Abstellraum in der Wohnung"
+      ],
+      "coordinates": {
+        "lat": "52.6328667",
+        "lng": "13.4965458"
+      },
+      "icon": "icon-Figures-haus_full",
+      "link": "/immobiliensuche/wohnungssuche/detail/1770-24035-55.html",
+      "favorite": false,
+      "notice": "Wohnung in Berlin"
+    },
+    {
+      "uid": 9500,
+      "title": "Franz-Schmidt-Straße 13, 13125 Berlin",
+      "image": "/fileadmin/promos/downloadedImages/0a000ad345d27f1c21ae23c5216339ce_w480.jpeg",
+      "district": "Buch",
+      "rent": 935.2,
+      "area": 78,
+      "rooms": 3,
+      "wbs": "ja",
+      "features": [
+        "WBS erforderlich",
+        "Balkon/Loggia",
+        "Bad mit Badewanne",
+        "offene Küche",
+        "Fußbodenheizung",
+        "Zentralheizung",
+        "KabelTV-Anschluss",
+        "barrierefrei",
+        "Abstellraum in der Wohnung"
+      ],
+      "coordinates": {
+        "lat": "52.6328667",
+        "lng": "13.4965458"
+      },
+      "icon": "icon-Figures-haus_full",
+      "link": "/immobiliensuche/wohnungssuche/detail/1770-24035-57.html",
+      "favorite": false,
+      "notice": "Wohnung in Berlin"
+    },
+    {
+      "uid": 9972,
+      "title": "Eichenring 42, 16341 Panketal",
+      "image": "/fileadmin/promos/downloadedImages/5cbac1b1454a51871df3fd95868b1782_w480.jpeg",
+      "district": "Brandenburg",
+      "rent": 1197,
+      "area": 63,
+      "rooms": 2,
+      "wbs": "nein",
+      "features": [
+        "Terrasse",
+        "offene Küche",
+        "Fußbodenheizung",
+        "Zentralheizung",
+        "Aufzug",
+        "KabelTV-Anschluss",
+        "Mieterkeller",
+        "Abstellraum in der Wohnung"
+      ],
+      "coordinates": {
+        "lat": "52.6234418",
+        "lng": "13.5094893"
+      },
+      "icon": "icon-Figures-haus_full",
+      "link": "/immobiliensuche/wohnungssuche/detail/1770-27695-72.html",
+      "favorite": false,
+      "notice": "Wohnung in Panketal"
+    },
+    {
+      "uid": 10127,
+      "title": "Konrad-Wolf-Straße 12C, 13055 Berlin",
+      "image": "/fileadmin/promos/downloadedImages/587b23a7fcadfff79cb2376bf91224cd_w480.jpeg",
+      "district": "Alt-Hohenschönhausen",
+      "rent": 705.4,
+      "area": 66.22,
+      "rooms": 2,
+      "wbs": "ja",
+      "features": [
+        "WBS erforderlich",
+        "Balkon/Loggia",
+        "Zentralheizung",
+        "KabelTV-Anschluss",
+        "Abstellraum in der Wohnung"
+      ],
+      "coordinates": {
+        "lat": "52.5478377",
+        "lng": "13.4976432"
+      },
+      "icon": "icon-Figures-haus_full",
+      "link": "/immobiliensuche/wohnungssuche/detail/1771-14005-36.html",
+      "favorite": false,
+      "notice": "2-Zimmer-Wohnung - Ideal für Paare  mit WBS bis 140 mit besonderem Wohnbedarf "
+    }
+  ],
+  "projectteaser": [],
+  "badges": []
+}

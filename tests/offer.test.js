@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createOffer, OFFER_FIELDS } from "../lib/offer.js";
+import { createOffer, mergeOffers, OFFER_FIELDS } from "../lib/offer.js";
 
 const base = { provider: "degewo", url: "https://www.degewo.de/immosuche/details/abc-123" };
 
@@ -73,4 +73,14 @@ test("frei ab: nur echtes Datum oder 'sofort'", () => {
 test("WBS nur als echtes Ja/Nein", () => {
   assert.equal(createOffer({ ...base, wbsRequired: false }).wbsRequired, false);
   assert.equal(createOffer({ ...base, wbsRequired: "ja" }).wbsRequired, null);
+});
+
+test("mergeOffers: bekannte Werte gewinnen, Lücken löschen nichts", () => {
+  const list = createOffer({ ...base, externalId: "x", rentWarm: 900, wbsRequired: false });
+  const detail = createOffer({ ...base, externalId: "x", rentCold: 700, wbsRequired: null });
+  const merged = mergeOffers(list, detail);
+  assert.equal(merged.rentWarm, 900);
+  assert.equal(merged.rentCold, 700);
+  assert.equal(merged.wbsRequired, false);
+  assert.throws(() => mergeOffers(list, createOffer({ ...base, externalId: "y" })), /verschiedene/);
 });
