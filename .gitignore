@@ -1,0 +1,21 @@
+# Interne Notizen – eigenes, privates Repo, nie öffentlich
+.intern/
+
+# Abhängigkeiten und Build-Ergebnisse
+node_modules/
+dist/
+
+# Geheimnisse und lokale Einstellungen
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Werkzeuge
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
