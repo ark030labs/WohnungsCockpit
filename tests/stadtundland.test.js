@@ -49,7 +49,7 @@ test("Angebotsseite Erdgeschoss: alle Felder", () => {
     street: "Vereinsstr. 16",
     postalCode: "12487",
     city: "Berlin",
-    district: null,
+    district: "Treptow-Köpenick", // aus der PLZ (Ortsteil offen)
     locality: null,
     rentCold: 1486.87,
     operatingCosts: 205,

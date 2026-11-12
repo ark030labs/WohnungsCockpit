@@ -55,8 +55,8 @@ test("Angebot ohne WBS: alle Felder", () => {
     street: "Zur Nachtheide 4",
     postalCode: "12557",
     city: "Berlin",
-    district: null,
-    locality: null,
+    district: "Treptow-Köpenick", // aus der PLZ, eindeutig
+    locality: "Köpenick",
     rentCold: 843.03,
     operatingCosts: 59.17,
     heatingCosts: 67.82,

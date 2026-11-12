@@ -54,7 +54,7 @@ test("Angebot ohne WBS: alle Felder", () => {
     street: "Köpenicker Strasse 107",
     postalCode: "10179",
     city: "Berlin",
-    district: null,
+    district: null, // Grenz-PLZ 10179: Mitte oder Friedrichshain-Kreuzberg
     locality: null,
     rentCold: 2081.73,
     operatingCosts: null, // WBM nennt nur die Summe „Nebenkosten“ (416,34 €)

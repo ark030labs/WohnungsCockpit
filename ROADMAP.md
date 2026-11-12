@@ -1,8 +1,8 @@
 # Roadmap: WohnungsCockpit
 
-Stand: 2026-11-12 – Phase 0 abgeschlossen. Phase 1 läuft: Angebotsformat (`lib/offer.js`),
-Hilfsfunktionen (`lib/parse-helpers.js`) und Parser für alle 7 Anbieter (`providers/`) mit Tests
-stehen; als Nächstes die Zuordnung Postleitzahl → Bezirk/Ortsteil.
+Stand: 2026-11-12 – Phase 0 und Phase 1 abgeschlossen: Parser für alle 7 Anbieter (`providers/`),
+einheitliches Angebotsformat mit Bezirk/Ortsteil aus der Postleitzahl, Duplikat-Erkennung, Tests
+und ein Testlauf über alle aktuellen Angebote (`node tools/run-all.mjs`). Als Nächstes Phase 2.
 
 ## Ziel
 
@@ -40,7 +40,9 @@ Beides würde funktionieren. Ausschlaggebend:
 ## Bekannte Risiken (früh prüfen)
 
 1. **Anbieter sperren Cloud-Server**: Vom eigenen PC klappt der Abruf, aus einem Rechenzentrum
-   vielleicht nicht bei allen. → Erster Test in Phase 0.
+   vielleicht nicht bei allen. → Erster Test in Phase 0 (bestanden). Aber: Zu viele Abrufe hintereinander
+   bremsen manche Anbieter aus (HOWOGE: „zu viele Anfragen“, berlinovo: Firewall-Sperrseite).
+   → Langsam abrufen und Angebotsseiten nur für neue Angebote laden (Phase 2).
 2. **Anbieter bauen ihre Seiten um**: Parser brechen. → Ein Parser pro Datei, Tests mit gespeicherten
    Beispielseiten, Statusseite.
 3. **Rechtliches** (keine Rechtsberatung): Impressum/Datenschutzerklärung für die öffentliche Seite;
@@ -71,6 +73,8 @@ Beides würde funktionieren. Ausschlaggebend:
 - Supabase-Tabellen: `offers` (Angebote) und `provider_runs` (Protokoll pro Abruf und Anbieter)
 - Lesen darf jeder, schreiben nur der Abruf
 - Abruf alle 5–10 Minuten, getrennt pro Anbieter (ein kaputter Anbieter bremst die anderen nicht)
+- Bei jedem Abruf nur die Trefferlisten bis zur letzten Seite; die einzelnen Angebotsseiten nur für
+  neue Angebote, einzeln und mit Pause – sonst sperren HOWOGE und berlinovo
 - Verschwundene Angebote werden als „nicht mehr verfügbar“ markiert, nicht gelöscht
 - Pro Angebot „zuerst gesehen“ / „zuletzt gesehen“ und Mietänderungen speichern
   (daraus später „seit 3 Tagen online“ bzw. „Miete gesenkt“)

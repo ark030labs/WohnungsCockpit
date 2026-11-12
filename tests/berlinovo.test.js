@@ -46,7 +46,7 @@ test("Angebot ohne Servicepauschale: alle Felder", () => {
     street: "Tollensestraße 22",
     postalCode: "12619",
     city: "Berlin",
-    district: null,
+    district: "Marzahn-Hellersdorf", // aus der PLZ (Hellersdorf/Kaulsdorf → Ortsteil offen)
     locality: null,
     rentCold: 491.95,
     operatingCosts: 110,

@@ -123,6 +123,10 @@ test("parseWbs", () => {
   assert.equal(parseWbs("Kein WBS erforderlich"), false);
   assert.equal(parseWbs("WBS nicht erforderlich"), false);
   assert.equal(parseWbs("WBS: nein"), false);
+  assert.equal(parseWbs("WBS erforderlich: Nein"), false);
+  assert.equal(parseWbs("WBS-Pflicht: nein"), false);
+  assert.equal(parseWbs("Erforderlich: WBS – nein"), false);
+  assert.equal(parseWbs("WBS erforderlich: Ja"), true);
   assert.equal(parseWbs("Alles zum Wohnberechtigungsschein (WBS)"), null);
   assert.equal(parseWbs("Mehr zum WBS"), null);
   assert.equal(parseWbs(""), null);

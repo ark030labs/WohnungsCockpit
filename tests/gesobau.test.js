@@ -65,7 +65,7 @@ test("Erdgeschoss, „ab sofort“, Seite ohne Bezirkshinweis", () => {
   const offer = parseDetailPage(`${DETAIL}gruentaler-strasse-x/`, fixture("detail-erdgeschoss.html"));
   assert.deepEqual(pick(offer, ["title", "street", "postalCode", "district", "locality", "floor", "availableFrom", "rentWarm"]), {
     title: "Geräumige 2 Zimmer im freifinanzierten Neubau in Berlin-Wedding",
-    street: "Grüntaler Straße 50B", postalCode: "13359", district: null, locality: "Gesundbrunnen",
+    street: "Grüntaler Straße 50B", postalCode: "13359", district: "Mitte", locality: "Gesundbrunnen",
     floor: 0, availableFrom: "sofort", rentWarm: 1478.09
   });
 });

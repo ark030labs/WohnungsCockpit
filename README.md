@@ -24,6 +24,12 @@ Voraussetzung: [Node.js](https://nodejs.org) ab Version 20. Es muss nichts insta
 npm test
 ```
 
+Testlauf gegen die echten Seiten (ruft alle aktuellen Angebote ab, dauert einige Minuten):
+
+```
+node tools/run-all.mjs
+```
+
 ## Lizenz
 
 [MIT](LICENSE)

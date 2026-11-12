@@ -58,7 +58,7 @@ test("Detailseite ohne WBS: alle Felder", () => {
     street: "Franz-Schmidt-Straße 13",
     postalCode: "13125",
     city: "Berlin",
-    district: null,
+    district: "Pankow", // aus dem Ortsteil
     locality: "Buch",
     rentCold: 825,
     operatingCosts: null, // HOWOGE nennt nur die Summe „Nebenkosten“ (228 €)

@@ -61,7 +61,7 @@ function detailAddress(lines) {
   return match ? { street: match[1], postalCode: match[2], city: match[3] } : {};
 }
 
-/** "Ja" → true, "Nein" → false, sonst null. (parseWbs würde „WBS erforderlich: Nein“ als ja lesen.) */
+/** "Ja" → true, "Nein" → false, sonst null. */
 function yesNo(text) {
   if (/^ja\b/i.test(normalizeWhitespace(text))) return true;
   if (/^nein\b/i.test(normalizeWhitespace(text))) return false;
