@@ -1,6 +1,6 @@
 # Roadmap: WohnungsCockpit
 
-Stand: 2026-11-12 – Phase 0 läuft.
+Stand: 2026-11-12 – Phase 0 abgeschlossen: Alle 7 Anbieter sind aus der Cloud erreichbar. Als Nächstes Phase 1.
 
 ## Ziel
 
