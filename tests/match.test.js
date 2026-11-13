@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, emptyProfile, activeCriteria, compareMatches, countVerdicts } from '../src/match.js';
+import { evaluate, emptyProfile, activeCriteria, compareMatches, countVerdicts, countByDistrict } from '../src/match.js';
 
 const NOW = new Date('2026-11-12T12:00:00Z');
 
@@ -89,4 +89,56 @@ test('Sortierung und Zählung', () => {
   assert.deepEqual([...list].sort(compareMatches).map((m) => `${m.verdict}${m.score}`),
     ['good1', 'good0.7', 'partial0.5', 'unclear1', 'no1']);
   assert.deepEqual(countVerdicts(list), { good: 2, partial: 1, unclear: 1, no: 1 });
+});
+
+test('Knapp daneben: anteilige Punkte, je näher desto mehr', () => {
+  const p = profile({
+    districts: { level: 'mid', list: ['Charlottenburg-Wilmersdorf'] },
+    rent: { level: 'mid', max: 700 },
+  });
+  const close = evaluate({ district: 'Charlottenburg-Wilmersdorf', rent_warm: 735 }, p, NOW); // 5 % drüber
+  const far = evaluate({ district: 'Charlottenburg-Wilmersdorf', rent_warm: 1500 }, p, NOW);
+  const cheapElsewhere = evaluate({ district: 'Marzahn-Hellersdorf', rent_warm: 650 }, p, NOW);
+  assert.equal(close.reasons.find((r) => r.key === 'rent').status, 'near');
+  assert.equal(far.reasons.find((r) => r.key === 'rent').status, 'fail');
+  assert.ok(close.score > far.score);
+  assert.ok(close.score > cheapElsewhere.score);
+  assert.equal(far.score, 0.5);
+  // 5 % drüber bei 10 % Spielraum → halbe Punkte für die Miete: (2 + 1) / 4
+  assert.equal(close.score, 0.75);
+  assert.equal(close.verdict, 'good');
+});
+
+test('Knapp daneben gilt nie für Muss', () => {
+  const p = profile({ rent: { level: 'must', max: 700 } });
+  const r = evaluate({ rent_warm: 710 }, p, NOW);
+  assert.equal(r.verdict, 'no');
+  assert.equal(r.reasons[0].status, 'fail');
+});
+
+test('Knapp daneben: Zimmer, Fläche, Baujahr, Etage, Einzug', () => {
+  const cases = [
+    [{ rooms: { level: 'low', min: 3 } }, { rooms: 2.5 }, { rooms: 2 }],
+    [{ area: { level: 'low', min: 60 } }, { area: 57 }, { area: 50 }],
+    [{ buildYear: { level: 'low', min: 2010 } }, { build_year: 2007 }, { build_year: 1990 }],
+    [{ floor: { level: 'low', max: 3 } }, { floor: 4 }, { floor: 5 }],
+    [{ available: { level: 'low', latest: '2026-12-31' } }, { available_from: '2027-01-15' }, { available_from: '2027-03-01' }],
+  ];
+  for (const [settings, near, far] of cases) {
+    const p = profile(settings);
+    assert.equal(evaluate(near, p, NOW).reasons[0].status, 'near', JSON.stringify(near));
+    assert.equal(evaluate(far, p, NOW).reasons[0].status, 'fail', JSON.stringify(far));
+  }
+});
+
+test('Angebote pro Bezirk: Bezirk, sonst eindeutige PLZ; Grenz-PLZ zählt nicht', () => {
+  const counts = countByDistrict([
+    { district: 'Neukölln' },
+    { district: 'Neukölln' },
+    { district: null, postal_code: '12049' }, // eindeutig Neukölln
+    { district: null, postal_code: '12555' }, // Grenz-PLZ → nicht gezählt
+    { district: null, postal_code: null },
+    { district: 'Pankow' },
+  ]);
+  assert.deepEqual(counts, { 'Neukölln': 3, Pankow: 1 });
 });

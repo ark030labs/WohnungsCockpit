@@ -8,7 +8,10 @@ const DISTRICTS = Object.keys(DISTRICT_LOCALITIES).sort((a, b) => a.localeCompar
 
 const INPUT = 'w-24 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-base dark:border-stone-600 dark:bg-stone-900';
 const MUTED = 'text-sm text-stone-500 dark:text-stone-400';
-const CHOICE = 'cursor-pointer select-none rounded-full border border-stone-300 px-3 py-1 text-sm dark:border-stone-600 '
+// „relative“ ist wichtig: Das unsichtbare Auswahlfeld (sr-only, absolut positioniert) hängt
+// sonst am ganzen Filterfeld statt am Knopf, und beim Antippen scrollt der Browser das
+// Filterfeld selbst weg (Überschrift verschwindet, unten bleibt eine Lücke).
+const CHOICE = 'relative cursor-pointer select-none rounded-full border border-stone-300 px-3 py-1 text-sm dark:border-stone-600 '
   + 'has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white '
   + 'dark:has-checked:border-teal-600 dark:has-checked:bg-teal-600 has-focus-visible:outline-2 has-focus-visible:outline-teal-700';
 
@@ -23,6 +26,7 @@ const FIELDS = {
 
 export function createFilterSheet({ profile, onChange }) {
   const levelInputs = {};
+  const districtCounts = {}; // Bezirk → <span> mit der Anzahl Angebote
 
   function setting(key) {
     return profile.criteria[key];
@@ -84,7 +88,8 @@ export function createFilterSheet({ profile, onChange }) {
         setting('districts').list = [...list];
         changed('districts');
       });
-      box.append(el('label', CHOICE, input, district));
+      districtCounts[district] = el('span', 'ml-1 text-xs opacity-60 tabular-nums');
+      box.append(el('label', CHOICE, input, district, districtCounts[district]));
     }
     return box;
   }
@@ -145,13 +150,17 @@ export function createFilterSheet({ profile, onChange }) {
   closeButton.type = 'button';
 
   const dialog = el('dialog',
-    'm-0 mt-auto max-h-[88dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl bg-white p-0 text-stone-900 open:flex '
-    + 'backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-2xl dark:bg-stone-800 dark:text-stone-100',
+    // Feste Höhe statt max-h: Öffnet sich die Handy-Tastatur, schrumpft die Seite (siehe
+    // interactive-widget in index.html) und das Feld mit; Kopf und Knopf bleiben sichtbar,
+    // nur der Mittelteil scrollt. overflow-clip statt -hidden: Das Feld selbst darf sich
+    // auch beim Antippen eines Eingabefelds nicht verschieben lassen.
+    'fixed inset-x-0 bottom-0 top-auto m-0 h-[88dvh] max-h-none w-full max-w-none flex-col overflow-clip rounded-t-2xl bg-white p-0 text-stone-900 open:flex '
+    + 'backdrop:bg-black/40 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-lg sm:rounded-2xl dark:bg-stone-800 dark:text-stone-100',
     el('div', 'flex items-center justify-between border-b border-stone-200 px-4 py-3 dark:border-stone-700',
       el('h2', 'text-base font-semibold', 'Was ist dir wichtig?'),
       closeButton),
-    el('div', 'overflow-y-auto px-4',
-      el('p', `${MUTED} pt-3`, 'Pro Punkt: egal, Wunsch, wichtig oder Muss. Wohnungen, die ein Muss nicht erfüllen, passen nicht. Ist ein Muss-Wert unbekannt, steht „unklar, prüfen“ auf der Karte.'),
+    el('div', 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4',
+      el('p', `${MUTED} pt-3`, 'Pro Punkt: egal, Wunsch, wichtig oder Muss. Wohnungen, die ein Muss nicht erfüllen, passen nicht. Ist ein Muss-Wert unbekannt, steht „unklar, prüfen“ auf der Karte. Bei Wunsch und wichtig zählt „knapp daneben“ (≈) zum Teil, z. B. Miete bis 10 % drüber.'),
       ...sections),
     el('div', 'grid gap-2 border-t border-stone-200 px-4 py-3 dark:border-stone-700', showButton, countLine));
   dialog.setAttribute('aria-label', 'Filter');
@@ -162,10 +171,23 @@ export function createFilterSheet({ profile, onChange }) {
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
+  // Nach dem Auf- oder Zuklappen der Tastatur das gerade bearbeitete Feld sichtbar halten.
+  window.visualViewport?.addEventListener('resize', () => {
+    const active = document.activeElement;
+    if (dialog.open && active instanceof HTMLInputElement && dialog.contains(active)) {
+      active.scrollIntoView({ block: 'nearest' });
+    }
+  });
   document.body.append(dialog);
 
   return {
     open: () => dialog.showModal(),
+    /** Zahl der aktuellen Angebote neben jedem Bezirk, z. B. „Neukölln 61“. */
+    setDistrictCounts(counts) {
+      for (const [district, span] of Object.entries(districtCounts)) {
+        span.textContent = String(counts[district] ?? 0);
+      }
+    },
     /** Live-Trefferzahl im Knopf unten. */
     update(counts, active) {
       if (!active) {

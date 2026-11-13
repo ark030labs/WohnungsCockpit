@@ -4,7 +4,7 @@ import { fetchOffers, fetchProviderStatus } from './api.js';
 import { el } from './dom.js';
 import { offerCard } from './offer-card.js';
 import { formatAgo, sortOffers } from './format.js';
-import { activeCriteria, compareMatches, countVerdicts, evaluate } from './match.js';
+import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluate } from './match.js';
 import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
 
@@ -154,6 +154,7 @@ async function load() {
     state.offers = offers;
     state.status = status;
     state.loaded = true;
+    filterSheet.setDistrictCounts(countByDistrict(offers));
     render();
   } catch (error) {
     console.error(error);

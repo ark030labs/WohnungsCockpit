@@ -52,6 +52,7 @@ const VERDICTS = {
 };
 const REASON_STYLE = {
   ok: ['✓', 'text-emerald-700 dark:text-emerald-400', 'erfüllt'],
+  near: ['≈', 'text-sky-700 dark:text-sky-400', 'knapp daneben'],
   fail: ['✗', 'text-rose-700 dark:text-rose-400', 'nicht erfüllt'],
   unknown: ['?', 'text-amber-700 dark:text-amber-400', 'unbekannt'],
 };
