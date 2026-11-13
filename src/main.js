@@ -1,4 +1,5 @@
-// Einstieg: Feed laden, nach dem Suchprofil bewerten, Liste und Anbieter-Stand anzeigen.
+// Einstieg: Feed laden, nach dem Suchprofil bewerten, in die vier Bereiche
+// Neu · Gemerkt · Aussortiert · Bewerbungen aufteilen, Liste und Anbieter-Stand anzeigen.
 import './style.css';
 import { fetchOffers, fetchProviderStatus } from './api.js';
 import { el } from './dom.js';
@@ -7,6 +8,9 @@ import { formatAgo, sortOffers } from './format.js';
 import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluate } from './match.js';
 import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
+import {
+  BUCKETS, BUCKET_LABELS, loadMarks, pruneDismissed, restoreMark, saveMarks, setBucket, splitOffers,
+} from './marks.js';
 
 const SORT_KEY = 'wohnungscockpit.sort';
 const SORTS = ['best', 'newest', 'cheapest', 'largest'];
@@ -20,6 +24,9 @@ const state = {
   sort: readSort(),
   profile: loadProfile(),
   matches: new Map(), // offer.id → Bewertung
+  marks: loadMarks(),
+  split: { new: [], saved: [], dismissed: [], applied: [] },
+  tab: 'new',
   showHidden: false,
   loaded: false,
 };
@@ -40,23 +47,61 @@ function showMessage(text) {
 }
 
 function evaluateAll(now) {
-  state.matches = new Map(state.offers.map((o) => [o.id, evaluate(o, state.profile, now)]));
+  state.split = splitOffers(state.offers, state.marks);
+  const everything = [state.split.new, state.split.saved, state.split.dismissed, state.split.applied].flat();
+  state.matches = new Map(everything.map((o) => [o.id, evaluate(o, state.profile, now)]));
 }
 
-function sorted() {
-  const list = sortOffers(state.offers, state.sort === 'best' ? 'newest' : state.sort);
-  if (state.sort === 'best') list.sort((a, b) => compareMatches(state.matches.get(a.id), state.matches.get(b.id)));
-  return list;
+// Neu: nach Auswahl sortiert. Andere Bereiche: bei „passt am besten“ zuletzt Markiertes zuerst.
+function sorted(list, tab) {
+  if (state.sort === 'best') {
+    if (tab !== 'new') return list;
+    return sortOffers(list, 'newest').sort((a, b) => compareMatches(state.matches.get(a.id), state.matches.get(b.id)));
+  }
+  return sortOffers(list, state.sort);
+}
+
+/** Wie viele zeigt ein Bereich an? Neu: ohne „passt nicht“ (die sind eingeklappt). */
+function tabCount(tab) {
+  const list = state.split[tab];
+  return tab === 'new' ? list.filter((o) => state.matches.get(o.id)?.verdict !== 'no').length : list.length;
+}
+
+function renderTabs() {
+  const buttons = BUCKETS.map((tab) => {
+    const active = tab === state.tab;
+    // Vier gleich breite Felder, Zahl unter dem Namen – passt auch auf schmale Handys.
+    const button = el('button',
+      'flex min-w-0 flex-1 flex-col items-center rounded-xl px-1 py-1 text-[13px] leading-tight font-medium '
+      + (active
+        ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
+        : 'text-stone-600 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-800'),
+      el('span', 'max-w-full truncate', BUCKET_LABELS[tab]),
+      el('span', 'tabular-nums text-xs opacity-70', String(tabCount(tab))));
+    Object.assign(button, { type: 'button' });
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(active));
+    button.addEventListener('click', () => {
+      if (state.tab === tab) return;
+      state.tab = tab;
+      renderTabs();
+      renderOffers(new Date());
+      window.scrollTo({ top: 0 });
+    });
+    return button;
+  });
+  $('tabs').replaceChildren(...buttons);
 }
 
 function renderHeader(now) {
   const active = activeCriteria(state.profile).length;
-  const counts = countVerdicts([...state.matches.values()]);
-  const total = state.offers.length;
+  // Zahlen beziehen sich auf „Neu“: Gemerktes und Aussortiertes zählt nicht mehr als Treffer.
+  const counts = countVerdicts(state.split.new.map((o) => state.matches.get(o.id)));
+  const total = state.split.new.length;
 
   $('summary').textContent = active
-    ? `${counts.good + counts.partial} passen · ${total} insgesamt`
-    : `${total} Angebote`;
+    ? `${counts.good + counts.partial} passen · ${total} neu insgesamt`
+    : `${total} neue Angebote`;
 
   const dayAgo = now - 24 * 60 * 60 * 1000;
   const fresh = state.offers.filter((o) => new Date(o.first_seen_at) >= dayAgo).length;
@@ -73,21 +118,37 @@ function renderHeader(now) {
   filterSheet.update(counts, active > 0);
 }
 
-function renderOffers(now) {
-  const all = sorted();
-  const visible = all.filter((o) => state.matches.get(o.id)?.verdict !== 'no');
-  const hidden = all.filter((o) => state.matches.get(o.id)?.verdict === 'no');
+const EMPTY = {
+  saved: 'Noch nichts gemerkt. Tippe bei einer Wohnung unter „Neu“ auf „Merken“, dann landet sie hier – auch wenn der Anbieter sie später offline nimmt.',
+  dismissed: 'Nichts aussortiert. Was du unter „Neu“ aussortierst, landet hier und lässt sich zurückholen.',
+  applied: 'Noch keine Bewerbung eingetragen. Unter „Gemerkt“ gibt es dafür den Knopf „Beworben“; das Datum wird automatisch gespeichert.',
+};
 
-  $('offers').replaceChildren(...visible.map((o) => offerCard(o, state.matches.get(o.id), now)));
-  $('hidden-offers').replaceChildren(...(state.showHidden ? hidden.map((o) => offerCard(o, state.matches.get(o.id), now)) : []));
+function card(offer, tab, now) {
+  return offerCard(offer, state.matches.get(offer.id), now, { bucket: tab, mark: state.marks[offer.id], onMove: move });
+}
+
+function renderOffers(now) {
+  const tab = state.tab;
+  const all = sorted(state.split[tab], tab);
+  // Nur unter „Neu“ wird „passt nicht“ eingeklappt; in den anderen Bereichen hat man selbst entschieden.
+  const visible = tab === 'new' ? all.filter((o) => state.matches.get(o.id)?.verdict !== 'no') : all;
+  const hidden = tab === 'new' ? all.filter((o) => state.matches.get(o.id)?.verdict === 'no') : [];
+
+  $('offers').replaceChildren(...visible.map((o) => card(o, tab, now)));
+  $('hidden-offers').replaceChildren(...(state.showHidden ? hidden.map((o) => card(o, tab, now)) : []));
 
   $('hidden-box').classList.toggle('hidden', hidden.length === 0);
   $('toggle-hidden').textContent = state.showHidden
     ? `${hidden.length} unpassende wieder ausblenden`
     : `${hidden.length} ${hidden.length === 1 ? 'Angebot passt' : 'Angebote passen'} nicht – trotzdem zeigen`;
 
-  if (!state.offers.length) {
+  if (tab !== 'new') {
+    showMessage(all.length ? '' : EMPTY[tab]);
+  } else if (!state.offers.length) {
     showMessage('Gerade sind keine Angebote online. Die Liste füllt sich von selbst, sobald die Anbieter neue Wohnungen einstellen.');
+  } else if (!all.length) {
+    showMessage('Du hast alle aktuellen Angebote schon einsortiert. Neue Wohnungen erscheinen hier, sobald die Anbieter sie einstellen.');
   } else if (!visible.length) {
     showMessage('Zu deinen Einstellungen passt gerade kein Angebot. Lockere einen Muss-Punkt im Filter, oder schau später wieder rein – neue Wohnungen kommen laufend dazu.');
   } else {
@@ -108,10 +169,61 @@ function renderStatus(now) {
   $('status').classList.toggle('hidden', rows.length === 0);
 }
 
+// Hinweis unten mit „Rückgängig“ nach jedem Verschieben.
+let toastTimer;
+let undo = null;
+function hideToast() {
+  undo = null;
+  $('toast').classList.replace('flex', 'hidden');
+}
+function showToast(text, undoFn) {
+  undo = undoFn;
+  $('toast-text').textContent = text;
+  $('toast').classList.replace('hidden', 'flex');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 5000);
+}
+$('toast-undo').addEventListener('click', () => {
+  const fn = undo;
+  hideToast();
+  fn?.();
+});
+
+const MOVE_TEXT = {
+  new: 'Zurück unter „Neu“', saved: 'Gemerkt', dismissed: 'Aussortiert', applied: 'Als Bewerbung eingetragen',
+};
+
+function storeMarks() {
+  if (!saveMarks(state.marks)) {
+    showMessage('Achtung: Dein Browser speichert gerade nichts. Merken und Aussortieren gelten nur bis zum Neuladen.');
+  }
+}
+
+// Nach dem Verschieben alles neu aufteilen; die Scroll-Position bleibt.
+function refresh() {
+  const now = new Date();
+  evaluateAll(now);
+  renderHeader(now);
+  renderTabs();
+  renderOffers(now);
+}
+
+function move(offer, target) {
+  const previous = setBucket(state.marks, offer, target, new Date());
+  storeMarks();
+  refresh();
+  showToast(MOVE_TEXT[target], () => {
+    restoreMark(state.marks, offer.id, previous);
+    storeMarks();
+    refresh();
+  });
+}
+
 function render() {
   const now = new Date();
   evaluateAll(now);
   renderHeader(now);
+  renderTabs();
   renderOffers(now);
   renderStatus(now);
 }
@@ -124,6 +236,7 @@ function profileChanged() {
   const now = new Date();
   evaluateAll(now);
   renderHeader(now);
+  renderTabs();
   clearTimeout(listTimer);
   listTimer = setTimeout(() => renderOffers(new Date()), 200);
 }
@@ -154,6 +267,7 @@ async function load() {
     state.offers = offers;
     state.status = status;
     state.loaded = true;
+    if (offers.length && pruneDismissed(state.marks, offers)) storeMarks();
     filterSheet.setDistrictCounts(countByDistrict(offers));
     render();
   } catch (error) {

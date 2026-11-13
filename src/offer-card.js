@@ -1,4 +1,5 @@
-// Eine Angebotskarte: Foto, Preis, Eckdaten, „Zum Anbieter“.
+// Eine Angebotskarte: Foto, Preis, Eckdaten, „Zum Anbieter“ und je nach Bereich
+// Knöpfe zum Merken, Aussortieren, „Beworben“ oder Zurückholen.
 import { el } from './dom.js';
 import {
   formatEuro, formatRooms, formatArea, formatFloor, formatAvailableFrom, formatLocation,
@@ -72,7 +73,29 @@ function verdict(match) {
     el('ul', 'flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-stone-600 dark:text-stone-300', ...reasons));
 }
 
-export function offerCard(offer, match = null, now = new Date()) {
+const BUTTON = 'inline-flex items-center justify-center rounded-lg border border-stone-300 px-2.5 py-2 text-sm font-medium '
+  + 'hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '
+  + 'dark:border-stone-600 dark:hover:bg-stone-700';
+
+// Knöpfe pro Bereich: [Beschriftung, Ziel-Bereich]
+const MOVES = {
+  new: [['Merken', 'saved'], ['Aussortieren', 'dismissed']],
+  saved: [['Beworben', 'applied'], ['Nicht mehr merken', 'new']],
+  dismissed: [['Zurückholen', 'new']],
+  applied: [['Zurück zu Gemerkt', 'saved']],
+};
+
+function formatDay(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' });
+}
+
+/**
+ * options.bucket:  Bereich der Karte ('new' | 'saved' | 'dismissed' | 'applied'), ohne → keine Knöpfe
+ * options.mark:    gespeicherte Markierung (für „Beworben am …“)
+ * options.onMove:  (offer, zielBereich) => void
+ */
+export function offerCard(offer, match = null, now = new Date(), { bucket = null, mark = null, onMove = null } = {}) {
   const facts = [formatRooms(offer.rooms), formatArea(offer.area), formatLocation(offer)].filter(Boolean).join(' · ');
   const chips = [
     formatAvailableFrom(offer.available_from, now),
@@ -84,7 +107,7 @@ export function offerCard(offer, match = null, now = new Date()) {
   const link = safeUrl(offer.url);
   const action = link
     ? Object.assign(
-      el('a', 'inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500',
+      el('a', 'inline-flex items-center justify-center rounded-lg bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500',
         'Zum Anbieter'),
       { href: link, target: '_blank', rel: 'noopener noreferrer' },
     )
@@ -92,19 +115,33 @@ export function offerCard(offer, match = null, now = new Date()) {
 
   const address = [offer.street, offer.postal_code].filter(Boolean).join(', ');
 
+  const moves = bucket && onMove ? MOVES[bucket].map(([label, target]) => {
+    const button = el('button', BUTTON, label);
+    button.type = 'button';
+    button.addEventListener('click', () => onMove(offer, target));
+    return button;
+  }) : [];
+
+  const applied = mark?.appliedAt && bucket === 'applied' ? formatDay(mark.appliedAt) : null;
+  const notes = [
+    applied ? el('span', 'font-medium text-teal-800 dark:text-teal-300', `Beworben am ${applied}`) : null,
+    offer.gone ? el('span', 'font-medium text-amber-700 dark:text-amber-400', 'nicht mehr online') : null,
+  ].filter(Boolean);
+
   const dimmed = match?.verdict === 'no' ? ' opacity-70' : '';
   return el('li', `overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-stone-800${dimmed}`,
     photo(offer),
     el('div', 'grid gap-2 p-4',
+      notes.length ? el('p', 'flex flex-wrap gap-x-3 text-sm', ...notes) : null,
       verdict(match),
       el('div', 'flex items-start justify-between gap-3',
         price(offer),
-        el('p', 'shrink-0 text-right text-xs text-stone-500 dark:text-stone-400', offer.provider, el('br'), formatOnlineSince(offer.first_seen_at, now))),
+        el('p', 'shrink-0 text-right text-xs text-stone-500 dark:text-stone-400', offer.provider, el('br'), offer.gone ? null : formatOnlineSince(offer.first_seen_at, now))),
       facts ? el('p', 'font-medium', facts) : null,
       address ? el('p', 'text-sm text-stone-500 dark:text-stone-400', address) : null,
       chips.length ? el('div', 'flex flex-wrap gap-1.5', ...chips.map((c) => el('span', CHIP, c))) : null,
       offer.title ? el('p', 'line-clamp-2 text-sm text-stone-600 dark:text-stone-300', offer.title) : null,
-      action ? el('div', 'pt-1', action) : null,
+      action || moves.length ? el('div', 'flex flex-wrap gap-2 pt-1', action, ...moves) : null,
     ),
   );
 }

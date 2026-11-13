@@ -115,7 +115,7 @@ Beides würde funktionieren. Ausschlaggebend:
 - Einstieg in 3 Schritten (Budget, Zimmer, Bezirke), installierbar aufs Handy (PWA)
 - Ruhiges, reizarmes Design; verständliche Sprache, echte Umlaute, keine Technikbegriffe;
   heller und dunkler Modus nach Systemeinstellung
-- Vercel-Projekt anlegen und die App dort veröffentlichen
+- Vercel-Projekt anlegen und die App dort veröffentlichen (erledigt 13.11.)
 - **Fertig, wenn:** man auf dem Handy in unter einer Minute vom ersten Öffnen zur gefilterten Liste kommt
 
 Beispiel:

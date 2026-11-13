@@ -31,6 +31,7 @@
           </select>
         </label>
       </div>
+      <nav id="tabs" class="mx-auto flex max-w-2xl gap-1 px-4 pb-2" role="tablist" aria-label="Bereiche"></nav>
     </header>
 
     <main class="mx-auto max-w-2xl px-4 pb-16 pt-4">
@@ -45,6 +46,13 @@
         <ul id="status-list" class="divide-y divide-stone-200 rounded-xl bg-white text-sm shadow-sm dark:divide-stone-700 dark:bg-stone-800"></ul>
       </section>
     </main>
+
+    <div id="toast" class="pointer-events-none fixed inset-x-0 bottom-0 z-20 hidden justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]" role="status" aria-live="polite">
+      <div class="pointer-events-auto flex items-center gap-4 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-stone-100 dark:text-stone-900">
+        <span id="toast-text"></span>
+        <button id="toast-undo" type="button" class="font-semibold text-teal-300 underline-offset-2 hover:underline dark:text-teal-700">Rückgängig</button>
+      </div>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
