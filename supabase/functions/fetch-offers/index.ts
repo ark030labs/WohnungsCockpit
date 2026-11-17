@@ -6,8 +6,13 @@
 // Ohne das Geheimnis passiert nichts – sonst könnte jeder mit dem öffentlichen Anon-Key die
 // Anbieter über uns mit Abrufen fluten.
 
-import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { crawlProvider, PROVIDERS } from "../../../lib/crawl.js";
+
+// Sperre pro Anbieter: länger als ein Durchgang (Zeitbudget 100 s, bisher längster Lauf 106 s),
+// aber kürzer als der kürzeste Takt (3 Min.) – eine liegengebliebene Sperre kostet so
+// höchstens den Lauf, der ohnehin parallel gestartet wäre.
+const LOCK_SECONDS = 170;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body, null, 2), {
@@ -42,10 +47,27 @@ Deno.serve(async (request) => {
     return json({ provider: provider.name, skipped: "Pause nach Sperre", since: lastRun.started_at });
   }
 
+  // Nie zwei Abrufe desselben Anbieters gleichzeitig (Migration *_provider_lock.sql).
+  const { data: token, error: claimError } = await db.rpc("claim_run", {
+    p_provider: provider.name,
+    p_seconds: LOCK_SECONDS,
+  });
+  if (claimError) return json({ error: claimError.message }, 500);
+  if (!token) return json({ provider: provider.name, skipped: "läuft bereits" });
+
+  try {
+    return await runCrawl(db, key, provider.name);
+  } finally {
+    // Schlägt das fehl, läuft die Sperre nach LOCK_SECONDS von selbst aus.
+    await db.rpc("release_run", { p_provider: provider.name, p_token: token });
+  }
+});
+
+async function runCrawl(db: SupabaseClient, key: string, providerName: string) {
   const { data: rows, error: knownError } = await db
     .from("offers")
     .select("id, details_checked_at, gone_at")
-    .eq("provider", provider.name)
+    .eq("provider", providerName)
     .range(0, 4999);
   if (knownError) return json({ error: knownError.message }, 500);
   const known = new Map(rows.map((row) => [row.id, row.details_checked_at ? Date.parse(row.details_checked_at) : null]));
@@ -62,4 +84,4 @@ Deno.serve(async (request) => {
   if (ingestError) return json({ error: ingestError.message, run: result.run }, 500);
 
   return json({ ...result.run, ...ingest, offersWritten: result.offers.length, complete: result.complete });
-});
+}

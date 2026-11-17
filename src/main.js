@@ -20,6 +20,7 @@ const STALE_AFTER_MS = 60 * 60 * 1000;
 const $ = (id) => document.getElementById(id);
 const state = {
   offers: [],
+  missing: 0, // Angebote, die der Server nennt, die aber nicht angekommen sind
   status: [],
   sort: readSort(),
   profile: loadProfile(),
@@ -107,9 +108,11 @@ function renderHeader(now) {
   const fresh = state.offers.filter((o) => new Date(o.first_seen_at) >= dayAgo).length;
   const lastOk = state.status.map((s) => new Date(s.last_ok_at)).filter((d) => !Number.isNaN(d.getTime()));
   $('freshness').textContent = [
+    state.missing ? `${state.missing} Angebote nicht geladen – bitte neu laden` : null,
     `${fresh} neu seit gestern`,
     lastOk.length ? `aktualisiert ${formatAgo(new Date(Math.max(...lastOk)), now)}` : null,
   ].filter(Boolean).join(' · ');
+  $('freshness').classList.toggle('text-amber-700', state.missing > 0);
 
   const badge = $('filter-count');
   badge.textContent = String(active);
@@ -263,11 +266,13 @@ sortSelect.addEventListener('change', () => {
 
 async function load() {
   try {
-    const [offers, status] = await Promise.all([fetchOffers(), fetchProviderStatus()]);
+    const [{ offers, missing }, status] = await Promise.all([fetchOffers(), fetchProviderStatus()]);
     state.offers = offers;
+    state.missing = missing;
     state.status = status;
     state.loaded = true;
-    if (offers.length && pruneDismissed(state.marks, offers)) storeMarks();
+    // Nur bei vollständigem Feed vergessen – sonst gingen Aussortierte verloren, die bloß fehlen.
+    if (offers.length && !missing && pruneDismissed(state.marks, offers)) storeMarks();
     filterSheet.setDistrictCounts(countByDistrict(offers));
     render();
   } catch (error) {
