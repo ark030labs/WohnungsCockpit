@@ -182,6 +182,8 @@ export function createFilterSheet({ profile, onChange }) {
 
   return {
     open: () => dialog.showModal(),
+    /** Feld entfernen, z. B. wenn das Profil komplett ersetzt wurde und es neu gebaut wird. */
+    remove: () => dialog.remove(),
     /** Zahl der aktuellen Angebote neben jedem Bezirk, z. B. „Neukölln 61“. */
     setDistrictCounts(counts) {
       for (const [district, span] of Object.entries(districtCounts)) {
