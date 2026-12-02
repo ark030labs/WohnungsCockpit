@@ -1,23 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applicationsCsv, csvDate, csvField, csvFilename, csvNumber } from '../src/export-csv.js';
+import { applicationsCsv, csvField, csvNumber } from '../src/export-csv.js';
+import { berlinDate, exportFilename } from '../src/applications-table.js';
 
 const lines = (csv) => csv.replace(/^﻿/, '').split('\r\n').filter(Boolean);
 
-test('Datum deutsch und in Berliner Zeit', () => {
-  assert.equal(csvDate('2026-12-02T10:00:00Z'), '02.12.2026');
+test('Tag in Berliner Zeit', () => {
+  assert.deepEqual(berlinDate('2026-12-02T10:00:00Z'), { y: 2026, m: 12, d: 2 });
   // 23:30 UTC ist in Berlin schon der nächste Tag
-  assert.equal(csvDate('2026-12-01T23:30:00Z'), '02.12.2026');
-  assert.equal(csvDate('kaputt'), '');
-  assert.equal(csvDate(undefined), '');
+  assert.deepEqual(berlinDate('2026-12-01T23:30:00Z'), { y: 2026, m: 12, d: 2 });
+  assert.equal(berlinDate('kaputt'), null);
+  assert.equal(berlinDate(undefined), null);
 });
 
 test('Zahlen mit Komma, ohne Tausenderpunkt', () => {
   assert.equal(csvNumber(761.97), '761,97');
-  assert.equal(csvNumber('1234.5'), '1234,5');
+  assert.equal(csvNumber(1234.5), '1234,5');
   assert.equal(csvNumber(2), '2');
   assert.equal(csvNumber(null), '');
-  assert.equal(csvNumber('abc'), '');
 });
 
 test('Felder: Semikolon und Anführungszeichen werden eingeschlossen, Formeln entschärft', () => {
@@ -56,5 +56,6 @@ test('CSV ohne Bewerbungen hat nur die Kopfzeile', () => {
 });
 
 test('Dateiname mit Tagesdatum', () => {
-  assert.equal(csvFilename(new Date('2026-12-02T12:00:00Z')), 'bewerbungen-2026-12-02.csv');
+  assert.equal(exportFilename('csv', new Date('2026-12-02T12:00:00Z')), 'bewerbungen-2026-12-02.csv');
+  assert.equal(exportFilename('xlsx', new Date('2026-12-01T23:30:00Z')), 'bewerbungen-2026-12-02.xlsx');
 });

@@ -1,29 +1,19 @@
-// Bewerbungen als CSV-Datei, z. B. als Nachweis für Jobcenter oder Beratungsstellen.
+// Bewerbungen als CSV-Datei (Zweitweg; der Hauptweg ist die Excel-Datei).
 // Für deutsches Excel: Semikolon als Trenner, Komma bei Zahlen, UTF-8 mit BOM (sonst kaputte Umlaute).
 // Ohne DOM, damit testbar.
 
-import { formatLocation } from './format.js';
+import { COLUMNS, applicationRows } from './applications-table.js';
 
 const BOM = '﻿';
 const SEP = ';';
 const EOL = '\r\n';
 
-const day = new Intl.DateTimeFormat('de-DE', {
-  timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric',
-});
+const pad = (n) => String(n).padStart(2, '0');
 
-/** ISO-Zeitpunkt → "02.12.2026" (Berliner Zeit), Kaputtes → "" */
-export function csvDate(timestamp) {
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? '' : day.format(date);
-}
-
-/** 761.97 → "761,97", 2 → "2", leer → "" (ohne Tausenderpunkt, damit Excel rechnen kann) */
+/** 761.97 → "761,97", 2 → "2", null → "" (ohne Tausenderpunkt, damit Excel rechnen kann) */
 export function csvNumber(value) {
-  if (value === null || value === undefined || value === '') return '';
-  const n = Number(value);
-  if (Number.isNaN(n)) return '';
-  return String(Math.round(n * 100) / 100).replace('.', ',');
+  if (value === null || value === undefined) return '';
+  return String(Math.round(value * 100) / 100).replace('.', ',');
 }
 
 /**
@@ -36,43 +26,16 @@ export function csvField(value, { text = true } = {}) {
   return /[";\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
-const yesNo = (value) => (value === true ? 'ja' : value === false ? 'nein' : '');
-
-const COLUMNS = [
-  ['Beworben am', (o, m) => csvDate(m.appliedAt)],
-  ['Anbieter', (o) => o.provider],
-  ['Straße', (o) => o.street],
-  ['PLZ', (o) => o.postal_code],
-  ['Bezirk/Ortsteil', (o) => formatLocation({ ...o, postal_code: null, city: null })],
-  ['Zimmer', (o) => csvNumber(o.rooms), false],
-  ['Fläche (m²)', (o) => csvNumber(o.area), false],
-  ['Kaltmiete (€)', (o) => csvNumber(o.rent_cold), false],
-  ['Warmmiete (€)', (o) => csvNumber(o.rent_warm), false],
-  ['WBS nötig', (o) => yesNo(o.wbs_required)],
-  ['Angebot', (o) => o.title],
-  ['Link', (o) => o.url],
-  ['Noch online', (o) => (o.gone ? 'nein' : 'ja')],
-];
-
-/**
- * Baut die CSV aus der Liste „Beworben“ (Feed-Daten oder gespeicherte Kopie) und den Markierungen.
- * Älteste Bewerbung zuerst, wie in einer Nachweis-Liste.
- */
-export function applicationsCsv(offers, marks) {
-  const rows = offers
-    .map((offer) => ({ offer, mark: marks[offer.id] ?? {} }))
-    .sort((a, b) => String(a.mark.appliedAt ?? '').localeCompare(String(b.mark.appliedAt ?? '')));
-  const lines = [
-    COLUMNS.map(([name]) => csvField(name)).join(SEP),
-    ...rows.map(({ offer, mark }) => COLUMNS
-      .map(([, get, text = true]) => csvField(get(offer, mark), { text }))
-      .join(SEP)),
-  ];
-  return BOM + lines.join(EOL) + EOL;
+function cell(value, type) {
+  if (type === 'date') return value ? `${pad(value.d)}.${pad(value.m)}.${value.y}` : '';
+  if (type === 'number' || type === 'euro') return csvField(csvNumber(value), { text: false });
+  return csvField(value);
 }
 
-/** Dateiname mit Tagesdatum: "bewerbungen-2026-12-02.csv" */
-export function csvFilename(now = new Date()) {
-  const [d, m, y] = csvDate(now).split('.');
-  return `bewerbungen-${y}-${m}-${d}.csv`;
+export function applicationsCsv(offers, marks) {
+  const lines = [
+    COLUMNS.map((c) => csvField(c.type === 'euro' ? `${c.name} (€)` : c.name)).join(SEP),
+    ...applicationRows(offers, marks).map((row) => row.map((v, i) => cell(v, COLUMNS[i].type)).join(SEP)),
+  ];
+  return BOM + lines.join(EOL) + EOL;
 }
