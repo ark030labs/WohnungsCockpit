@@ -5,6 +5,7 @@ import { fetchOffers, fetchProviderStatus } from './api.js';
 import { el } from './dom.js';
 import { offerCard } from './offer-card.js';
 import { formatAgo, sortOffers } from './format.js';
+import { applicationsCsv, csvFilename } from './export-csv.js';
 import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluate } from './match.js';
 import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
@@ -156,6 +157,7 @@ function renderOffers(now) {
   $('offers').replaceChildren(...visible.map((o) => card(o, tab, now)));
   $('hidden-offers').replaceChildren(...(state.showHidden ? hidden.map((o) => card(o, tab, now)) : []));
 
+  $('export-box').classList.toggle('hidden', tab !== 'applied' || all.length === 0);
   $('hidden-box').classList.toggle('hidden', hidden.length === 0);
   $('toggle-hidden').textContent = state.showHidden
     ? `${hidden.length} unpassende wieder ausblenden`
@@ -205,6 +207,18 @@ $('toast-undo').addEventListener('click', () => {
   const fn = undo;
   hideToast();
   fn?.();
+});
+
+// Bewerbungen als Datei speichern (Nachweis für Beratungsstellen). Bleibt im Browser, nichts geht an den Server.
+$('export-csv').addEventListener('click', () => {
+  const blob = new Blob([applicationsCsv(state.split.applied, state.marks)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = el('a');
+  Object.assign(link, { href: url, download: csvFilename(new Date()) });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 const MOVE_TEXT = {
