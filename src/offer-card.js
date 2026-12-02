@@ -5,6 +5,7 @@ import {
   formatEuro, formatRooms, formatArea, formatFloor, formatAvailableFrom, formatLocation,
   formatOnlineSince, rentChange, safeUrl,
 } from './format.js';
+import { formatViewed } from './viewed.js';
 
 const CHIP = 'rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600 dark:bg-stone-700 dark:text-stone-300';
 
@@ -90,12 +91,37 @@ function formatDay(iso) {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' });
 }
 
+// Nachfrage nach dem Besuch beim Anbieter: groß und oben in der Karte, damit man sie am Handy sofort sieht.
+function askApplied(offer, onAnswer) {
+  const yes = el('button',
+    'flex-1 rounded-lg bg-teal-700 px-3 py-3 text-base font-semibold text-white hover:bg-teal-800 '
+    + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500',
+    'Ja, beworben');
+  const no = el('button',
+    'rounded-lg px-3 py-3 text-sm font-medium text-teal-900 hover:bg-teal-100 '
+    + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-teal-100 dark:hover:bg-teal-900',
+    'Noch nicht');
+  for (const [button, applied] of [[yes, true], [no, false]]) {
+    button.type = 'button';
+    button.addEventListener('click', () => onAnswer(offer, applied));
+  }
+  return el('div', 'grid gap-2 rounded-xl bg-teal-50 p-3 dark:bg-teal-950',
+    el('p', 'font-medium text-teal-900 dark:text-teal-100', 'Du warst gerade beim Anbieter. Hast du dich beworben?'),
+    el('div', 'flex gap-2', yes, no));
+}
+
 /**
- * options.bucket:  Bereich der Karte ('new' | 'saved' | 'dismissed' | 'applied'), ohne → keine Knöpfe
- * options.mark:    gespeicherte Markierung (für „Beworben am …“)
- * options.onMove:  (offer, zielBereich) => void
+ * options.bucket:   Bereich der Karte ('new' | 'saved' | 'dismissed' | 'applied'), ohne → keine Knöpfe
+ * options.mark:     gespeicherte Markierung (für „Beworben am …“)
+ * options.onMove:   (offer, zielBereich) => void
+ * options.viewedAt: wann der Link zum Anbieter zuletzt geöffnet wurde (ISO), für „angeschaut …“
+ * options.asking:   true → Nachfrage „Hast du dich beworben?“ zeigen
+ * options.onOpen:   (offer) => void, beim Öffnen des Links
+ * options.onAnswer: (offer, beworben) => void, Antwort auf die Nachfrage
  */
-export function offerCard(offer, match = null, now = new Date(), { bucket = null, mark = null, onMove = null } = {}) {
+export function offerCard(offer, match = null, now = new Date(), {
+  bucket = null, mark = null, onMove = null, viewedAt = null, asking = false, onOpen = null, onAnswer = null,
+} = {}) {
   const facts = [formatRooms(offer.rooms), formatArea(offer.area), formatLocation(offer)].filter(Boolean).join(' · ');
   const chips = [
     formatAvailableFrom(offer.available_from, now),
@@ -112,6 +138,11 @@ export function offerCard(offer, match = null, now = new Date(), { bucket = null
       { href: link, target: '_blank', rel: 'noopener noreferrer' },
     )
     : null;
+  if (action && onOpen) {
+    action.addEventListener('click', () => onOpen(offer));
+    // Mittlere Maustaste öffnet auch einen neuen Tab.
+    action.addEventListener('auxclick', (event) => { if (event.button === 1) onOpen(offer); });
+  }
 
   const address = [offer.street, offer.postal_code].filter(Boolean).join(', ');
 
@@ -126,12 +157,15 @@ export function offerCard(offer, match = null, now = new Date(), { bucket = null
   const notes = [
     applied ? el('span', 'font-medium text-teal-800 dark:text-teal-300', `Beworben am ${applied}`) : null,
     offer.gone ? el('span', 'font-medium text-amber-700 dark:text-amber-400', 'nicht mehr online') : null,
+    viewedAt ? el('span', 'text-stone-500 dark:text-stone-400', formatViewed(viewedAt, now)) : null,
   ].filter(Boolean);
 
   const dimmed = match?.verdict === 'no' ? ' opacity-70' : '';
-  return el('li', `overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-stone-800${dimmed}`,
+  const ring = asking ? ' ring-2 ring-teal-600 dark:ring-teal-400' : '';
+  const card = el('li', `overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-stone-800${asking ? '' : dimmed}${ring}`,
     photo(offer),
     el('div', 'grid gap-2 p-4',
+      asking && onAnswer ? askApplied(offer, onAnswer) : null,
       notes.length ? el('p', 'flex flex-wrap gap-x-3 text-sm', ...notes) : null,
       verdict(match),
       el('div', 'flex items-start justify-between gap-3',
@@ -144,4 +178,6 @@ export function offerCard(offer, match = null, now = new Date(), { bucket = null
       action || moves.length ? el('div', 'flex flex-wrap gap-2 pt-1', action, ...moves) : null,
     ),
   );
+  card.dataset.offerId = offer.id;
+  return card;
 }
