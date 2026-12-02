@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildXlsx, columnLetter, crc32, excelSerial, xmlText, zip } from '../src/xlsx.js';
 import { applicationsXlsx } from '../src/export-xlsx.js';
+import { berlinDate, exportFilename } from '../src/applications-table.js';
 
 // Liest ein ungepacktes ZIP (wie es zip() schreibt) zurück: { name: text }
 function unzip(bytes) {
@@ -86,4 +87,16 @@ test('Bewerbungen als Excel: Kopf, älteste zuerst, unsichere Links fallen weg',
   assert.match(sheet, /<c r="A3" s="2"><v>46358<\/v><\/c>/); // 02.12.2026
   assert.match(sheet, /<c r="F3" s="0"><v>2<\/v><\/c>/);
   assert.equal((sheet.match(/<hyperlink /g) ?? []).length, 1);
+});
+
+test('Tag in Berliner Zeit', () => {
+  assert.deepEqual(berlinDate('2026-12-02T10:00:00Z'), { y: 2026, m: 12, d: 2 });
+  // 23:30 UTC ist in Berlin schon der nächste Tag
+  assert.deepEqual(berlinDate('2026-12-01T23:30:00Z'), { y: 2026, m: 12, d: 2 });
+  assert.equal(berlinDate('kaputt'), null);
+  assert.equal(berlinDate(undefined), null);
+});
+
+test('Dateiname mit Tagesdatum', () => {
+  assert.equal(exportFilename('xlsx', new Date('2026-12-01T23:30:00Z')), 'bewerbungen-2026-12-02.xlsx');
 });

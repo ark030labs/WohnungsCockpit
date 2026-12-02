@@ -5,7 +5,6 @@ import { fetchOffers, fetchProviderStatus } from './api.js';
 import { el } from './dom.js';
 import { offerCard } from './offer-card.js';
 import { formatAgo, sortOffers } from './format.js';
-import { applicationsCsv } from './export-csv.js';
 import { exportFilename } from './applications-table.js';
 import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluate } from './match.js';
 import { loadProfile, saveProfile } from './profile.js';
@@ -225,9 +224,6 @@ function download(data, type, filename) {
 $('export-xlsx').addEventListener('click', async () => {
   const { applicationsXlsx, XLSX_TYPE } = await import('./export-xlsx.js');
   download(applicationsXlsx(state.split.applied, state.marks), XLSX_TYPE, exportFilename('xlsx'));
-});
-$('export-csv').addEventListener('click', () => {
-  download(applicationsCsv(state.split.applied, state.marks), 'text/csv;charset=utf-8', exportFilename('csv'));
 });
 
 const MOVE_TEXT = {
