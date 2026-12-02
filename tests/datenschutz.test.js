@@ -27,3 +27,8 @@ test('Die Seite nennt alle Dienste, die die App von außen anspricht', () => {
   const hosts = csp.match(/https:\/\/[^\s;]+/g) ?? [];
   assert.deepEqual(hosts.filter((h) => !h.endsWith('.supabase.co')), []);
 });
+
+test('Footer verlinkt den Quellcode auf GitHub, in neuem Tab ohne opener', () => {
+  const footer = read('index.html').match(/<footer[\s\S]*?<\/footer>/)[0];
+  assert.match(footer, /<a href="https:\/\/github\.com\/ark030labs\/WohnungsCockpit" target="_blank" rel="noopener noreferrer"/);
+});
