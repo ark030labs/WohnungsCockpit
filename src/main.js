@@ -9,8 +9,11 @@ import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluat
 import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
 import {
-  BUCKETS, BUCKET_LABELS, loadMarks, pruneDismissed, restoreMark, saveMarks, setBucket, splitOffers,
+  BUCKETS, BUCKET_LABELS, bucketOf, loadMarks, pruneDismissed, restoreMark, saveMarks, setBucket, splitOffers,
 } from './marks.js';
+import {
+  clearAsk, loadViewed, markViewed, pendingAsk, pruneViewed, saveViewed,
+} from './viewed.js';
 
 const SORT_KEY = 'wohnungscockpit.sort';
 const SORTS = ['best', 'newest', 'cheapest', 'largest'];
@@ -26,6 +29,8 @@ const state = {
   profile: loadProfile(),
   matches: new Map(), // offer.id → Bewertung
   marks: loadMarks(),
+  viewed: loadViewed(), // wann welcher Anbieter-Link geöffnet wurde, plus offene Nachfrage
+  asking: null, // id der Karte, die gerade „Hast du dich beworben?“ fragt
   split: { new: [], saved: [], dismissed: [], applied: [] },
   tab: 'new',
   showHidden: false,
@@ -128,7 +133,15 @@ const EMPTY = {
 };
 
 function card(offer, tab, now) {
-  return offerCard(offer, state.matches.get(offer.id), now, { bucket: tab, mark: state.marks[offer.id], onMove: move });
+  return offerCard(offer, state.matches.get(offer.id), now, {
+    bucket: tab,
+    mark: state.marks[offer.id],
+    onMove: move,
+    viewedAt: state.viewed.at[offer.id],
+    asking: state.asking === offer.id,
+    onOpen: opened,
+    onAnswer: answered,
+  });
 }
 
 function renderOffers(now) {
@@ -222,6 +235,76 @@ function move(offer, target) {
   });
 }
 
+function storeViewed() {
+  saveViewed(state.viewed); // ohne Speicher gilt es nur bis zum Neuladen, nicht schlimm
+}
+
+// Link zum Anbieter geöffnet: Zeit merken. Gefragt wird erst beim Zurückkommen.
+function opened(offer) {
+  markViewed(state.viewed, offer.id, new Date());
+  storeViewed();
+  state.asking = null;
+}
+
+// Antwort auf „Hast du dich beworben?“. „Ja“ trägt die Bewerbung ein (mit Rückgängig).
+function answered(offer, applied) {
+  const ask = state.viewed.ask;
+  clearAsk(state.viewed, offer.id);
+  storeViewed();
+  state.asking = null;
+  if (!applied) {
+    refresh();
+    return;
+  }
+  const previous = setBucket(state.marks, offer, 'applied', new Date());
+  storeMarks();
+  refresh();
+  showToast(MOVE_TEXT.applied, () => {
+    restoreMark(state.marks, offer.id, previous);
+    storeMarks();
+    state.viewed.ask = ask;
+    storeViewed();
+    state.asking = offer.id;
+    refresh();
+  });
+}
+
+// Karte so ins Bild holen, dass die Nachfrage oben direkt unter der festen Kopfzeile steht.
+function bringIntoView(node) {
+  const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+  const top = node.getBoundingClientRect().top;
+  if (top >= headerBottom && top < window.innerHeight * 0.5) return; // steht schon gut
+  window.scrollBy({ top: top - headerBottom - 12 });
+}
+
+/**
+ * Zurück in der App (oder neu geladen, weil das Handy die Seite verworfen hat):
+ * Gibt es eine offene Nachfrage, zeigt die Karte sie und kommt ins Bild.
+ */
+function welcomeBack() {
+  if (!state.loaded || document.visibilityState === 'hidden') return;
+  const now = new Date();
+  let id = pendingAsk(state.viewed, (x) => bucketOf(state.marks, x), now);
+  const tab = id ? bucketOf(state.marks, id) : null;
+  if (id && !state.split[tab].some((o) => o.id === id)) id = null; // offline und nie markiert
+  const recent = Object.values(state.viewed.at).some((at) => now - new Date(at) < 60 * 60 * 1000);
+  if (id === state.asking && !recent) return; // nichts Neues, Liste nicht unnötig neu bauen
+  const changed = id !== state.asking;
+  state.asking = id;
+  if (id) {
+    state.tab = tab;
+    if (tab === 'new' && state.matches.get(id)?.verdict === 'no') state.showHidden = true;
+  }
+  refresh();
+  if (!id || !changed) return;
+  const node = document.querySelector(`[data-offer-id="${CSS.escape(id)}"]`);
+  if (node) bringIntoView(node);
+}
+
+document.addEventListener('visibilitychange', welcomeBack);
+window.addEventListener('focus', welcomeBack);
+window.addEventListener('pageshow', (event) => { if (event.persisted) welcomeBack(); });
+
 function render() {
   const now = new Date();
   evaluateAll(now);
@@ -273,8 +356,10 @@ async function load() {
     state.loaded = true;
     // Nur bei vollständigem Feed vergessen – sonst gingen Aussortierte verloren, die bloß fehlen.
     if (offers.length && !missing && pruneDismissed(state.marks, offers)) storeMarks();
+    if (offers.length && !missing && pruneViewed(state.viewed, offers, state.marks)) storeViewed();
     filterSheet.setDistrictCounts(countByDistrict(offers));
     render();
+    welcomeBack();
   } catch (error) {
     console.error(error);
     $('summary').textContent = '';
