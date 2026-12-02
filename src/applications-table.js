@@ -1,4 +1,4 @@
-// Die Bewerbungen als Tabelle: eine Quelle für den Excel- und den CSV-Export.
+// Die Bewerbungen als Tabelle für den Export (.xlsx).
 // Jede Zelle hat einen Typ, damit Excel echte Zahlen und Daten bekommt. Ohne DOM, damit testbar.
 
 import { formatLocation, safeUrl } from './format.js';
