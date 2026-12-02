@@ -8,6 +8,7 @@
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { crawlProvider, PROVIDERS } from "../../../lib/crawl.js";
+import { checkCronSecret, fetchAllPages } from "../../../lib/edge-guards.js";
 
 // Sperre pro Anbieter: länger als ein Durchgang (Zeitbudget 100 s, bisher längster Lauf 106 s),
 // aber kürzer als der kürzeste Takt (3 Min.) – eine liegengebliebene Sperre kostet so
@@ -21,9 +22,11 @@ const json = (body: unknown, status = 200) =>
   });
 
 Deno.serve(async (request) => {
-  const secret = Deno.env.get("CRON_SECRET");
-  if (!secret || request.headers.get("x-cron-secret") !== secret) {
-    return json({ error: "nicht erlaubt" }, 401);
+  // Fehlt CRON_SECRET oder ist es kürzer als 32 Zeichen: 500 und Log-Eintrag statt still 401.
+  const auth = checkCronSecret(Deno.env.get("CRON_SECRET"), request.headers.get("x-cron-secret"));
+  if (!auth.ok) {
+    if (auth.status === 500) console.error(`fetch-offers: ${auth.error}`);
+    return json({ error: auth.status === 500 ? "Funktion falsch eingerichtet" : auth.error }, auth.status);
   }
 
   const key = new URL(request.url).searchParams.get("provider") ?? "";
@@ -64,12 +67,21 @@ Deno.serve(async (request) => {
 });
 
 async function runCrawl(db: SupabaseClient, key: string, providerName: string) {
-  const { data: rows, error: knownError } = await db
-    .from("offers")
-    .select("id, details_checked_at, gone_at")
-    .eq("provider", providerName)
-    .range(0, 4999);
-  if (knownError) return json({ error: knownError.message }, 500);
+  // Seitenweise: die API liefert pro Anfrage höchstens 1000 Zeilen, ein festes .range() würde
+  // still abschneiden. Nach id sortiert, damit keine Zeile doppelt kommt oder fehlt.
+  let rows: { id: string; details_checked_at: string | null; gone_at: string | null }[];
+  try {
+    rows = await fetchAllPages((from: number, to: number) =>
+      db
+        .from("offers")
+        .select("id, details_checked_at, gone_at")
+        .eq("provider", providerName)
+        .order("id")
+        .range(from, to)
+    );
+  } catch (error) {
+    return json({ error: (error as Error).message }, 500);
+  }
   const known = new Map(rows.map((row) => [row.id, row.details_checked_at ? Date.parse(row.details_checked_at) : null]));
   const activeCount = rows.filter((row) => row.gone_at === null).length;
 
