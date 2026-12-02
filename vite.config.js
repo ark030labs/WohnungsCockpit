@@ -10,5 +10,14 @@ const headers = Object.fromEntries(vercel.headers.flatMap((rule) => rule.headers
 
 export default defineConfig({
   plugins: [tailwindcss()],
+  // Zwei Seiten: die App und die Datenschutzerklärung.
+  build: {
+    rollupOptions: {
+      input: {
+        main: new URL('./index.html', import.meta.url).pathname,
+        datenschutz: new URL('./datenschutz.html', import.meta.url).pathname,
+      },
+    },
+  },
   preview: { headers },
 });
