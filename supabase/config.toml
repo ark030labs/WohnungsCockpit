@@ -1,0 +1,8 @@
+# Nur die Einstellungen, die beim Deploy nicht verloren gehen dürfen.
+# Alles andere bleibt auf den Standardwerten der Supabase CLI.
+project_id = "WohnungsCockpit"
+
+[functions.fetch-offers]
+# Kein JWT am Gateway: pg_cron ruft die Function ohne Nutzer-Token auf. Geschützt ist sie über
+# den Header `x-cron-secret` (siehe lib/edge-guards.js).
+verify_jwt = false
