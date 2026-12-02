@@ -1,4 +1,4 @@
-// Derselbe Machbarkeitstest wie die Edge Function, aber vom eigenen PC aus.
+// Derselbe Erreichbarkeitstest wie die Edge Function, aber vom eigenen PC aus.
 // Aufruf: node tools/probe-local.mjs
 import { probeAll } from "./probe.mjs";
 

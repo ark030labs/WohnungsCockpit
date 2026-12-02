@@ -1,4 +1,4 @@
--- Phase 2: zentraler Angebots-Feed.
+-- Zentraler Angebots-Feed.
 --
 -- offers         alle Angebote, die je gesehen wurden (verschwundene bleiben, gone_at gesetzt)
 -- provider_runs  ein Eintrag pro Abruf und Anbieter (Protokoll + Grundlage der Statusseite)

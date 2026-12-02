@@ -2,7 +2,7 @@
 //
 // Trefferliste: 6 Angebote pro Seite, Seiten über „?tx_solr[page]=N“. Die Reihenfolge ist beim
 // Blättern stabil (Test 2026-11-12: 4 Seiten, 22 Angebote, zweimal gleich). Eine Gesamtzahl nennt
-// die Seite nicht. Die alte App hat nur Seite 1 gelesen, also 6 von 22.
+// die Seite nicht. Wer nur Seite 1 liest, sieht 6 von 22.
 //
 // Angebotsseite: oben Schlagworte („barrierefrei“, „Für Studenten“, „WBS erforderlich“), dann
 // Titel, Ortsteil und Adresse. Danach Felder wie „WBS: nein“, „Etage: EG“, „Frei ab sofort“ und

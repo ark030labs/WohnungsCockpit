@@ -3,7 +3,7 @@
 // Trefferliste: 20 Angebote pro Seite, weiter über den Link „next page-numbers“ (…/page/2/?…).
 // Die Suche braucht die (leeren) Suchparameter in der Adresse, sonst zeigt sie nichts.
 // Die Reihenfolge ist beim Blättern stabil (Test 2026-11-12: 6 Seiten, 104 verschiedene Angebote).
-// Die alte App hat nur Seite 1 gelesen, also 20 von 104.
+// Wer nur Seite 1 liest, sieht 20 von 104.
 //
 // Angebotsseite: beschriftete Felder (Grundmiete, VZ Betriebskosten kalt/warm, Gesamtmiete,
 // Anschrift, Bezirk/Ortsteil, Etage, Anzahl Zimmer, Fläche in m², Frei ab, Baujahr).

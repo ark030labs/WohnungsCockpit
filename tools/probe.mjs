@@ -1,4 +1,4 @@
-// Machbarkeitstest (Phase 0): Ist die Suchseite jedes Anbieters erreichbar, und finden wir darauf
+// Erreichbarkeitstest: Ist die Suchseite jedes Anbieters erreichbar, und finden wir darauf
 // Angebote? Läuft unverändert in Supabase (Deno) und lokal (Node), damit beide Ergebnisse
 // vergleichbar sind. Nur `fetch`, keine Pakete.
 
