@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Datenschutzerklärung von WohnungsCockpit." />
+    <meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)" />
+    <title>Datenschutz · WohnungsCockpit</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="bg-stone-100 text-stone-900 antialiased dark:bg-stone-900 dark:text-stone-100">
+    <header class="border-b border-stone-200 dark:border-stone-800">
+      <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+        <a href="/" class="text-lg font-semibold tracking-tight">WohnungsCockpit</a>
+        <a href="/" class="text-sm text-teal-700 underline-offset-2 hover:underline dark:text-teal-400">Zurück zur Liste</a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-2xl px-4 pb-16 pt-6 text-sm leading-relaxed [&_a]:text-teal-700 [&_a]:underline [&_a]:underline-offset-2 dark:[&_a]:text-teal-400 [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1">
+      <h1 class="mb-4 text-xl font-semibold tracking-tight">Datenschutz</h1>
+
+      <p>
+        Kurz vorweg: WohnungsCockpit ist ein kostenloses, nicht-kommerzielles Projekt. Es gibt kein Konto,
+        kein Tracking, keine Werbung und keine Cookies. Was du in der App einstellst (Suchprofil, gemerkte
+        Wohnungen, Bewerbungen), bleibt in deinem Browser. Unten steht genau, welche Daten trotzdem anfallen
+        und wohin sie gehen.
+      </p>
+
+      <h2>Verantwortlich</h2>
+      <p>
+        Aleksandrovic Kulko<br />
+        E-Mail: <a href="mailto:ark030labs@gmail.com">ark030labs@gmail.com</a>
+      </p>
+
+      <h2>Hosting der Seite (Vercel)</h2>
+      <p>
+        Die Seite selbst liegt bei Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA. Wenn du
+        WohnungsCockpit aufrufst, verarbeitet Vercel technisch notwendige Zugriffsdaten: deine IP-Adresse,
+        Datum und Uhrzeit, aufgerufene Adresse, Browser und Betriebssystem (User-Agent) und den Referrer.
+        Das braucht es, um die Seite auszuliefern und vor Missbrauch zu schützen. Ich werte diese Logs nicht aus.
+      </p>
+      <p>
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren,
+        funktionierenden Seite). Vercel ist unter dem EU-US Data Privacy Framework zertifiziert, außerdem
+        gelten Standardvertragsklauseln. Mehr dazu:
+        <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Vercel</a>.
+      </p>
+
+      <h2>Angebots-Feed (Supabase)</h2>
+      <p>
+        Die Wohnungsangebote liegen in einer Datenbank bei Supabase Inc. (USA), gespeichert auf Servern in Frankfurt am Main. Deine App lädt die Angebote direkt von dort, nur lesend und mit einem öffentlichen
+        Schlüssel. Dabei sieht Supabase technisch deine IP-Adresse und den User-Agent, wie bei jedem
+        Abruf im Netz. Es werden dabei keine Daten über dich gespeichert, die ich auswerte, und es wird
+        nichts von dir dorthin geschickt: Dein Suchprofil und deine Merklisten verlassen deinen Browser nicht.
+      </p>
+      <p>
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, die Angebote anzuzeigen).
+        Für Übermittlungen in Drittländer nutzt Supabase Standardvertragsklauseln. Mehr dazu:
+        <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Supabase</a>.
+      </p>
+
+      <h2>Bilder der Wohnungen</h2>
+      <p>
+        Die Vorschaubilder auf den Karten werden direkt von den Servern der jeweiligen Wohnungsunternehmen
+        geladen (degewo, WBM, Gewobag, GESOBAU, HOWOGE, berlinovo, STADT UND LAND). Dabei bekommt der
+        jeweilige Anbieter deine IP-Adresse und den User-Agent mit. Woher du kommst, wird nicht mitgeschickt
+        (kein Referrer). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.
+      </p>
+
+      <h2>Was in deinem Browser bleibt (localStorage)</h2>
+      <p>
+        Damit die App sich deine Einstellungen merkt, speichert sie im lokalen Speicher deines Browsers:
+      </p>
+      <ul>
+        <li>dein Suchprofil (z.&nbsp;B. Miete, Zimmer, Bezirke, WBS),</li>
+        <li>gemerkte, aussortierte und beworbene Wohnungen,</li>
+        <li>wann du welche Wohnung beim Anbieter geöffnet hast (für die Nachfrage „Hast du dich beworben?“),</li>
+        <li>die gewählte Sortierung.</li>
+      </ul>
+      <p>
+        Diese Daten werden nie an einen Server geschickt, auch nicht an mich. Sie sind nur auf deinem Gerät
+        und nur in diesem Browser. Du löschst sie, indem du die Website-Daten für WohnungsCockpit in deinem
+        Browser löschst. Das Speichern ist für die Funktionen nötig, die du ausdrücklich nutzt
+        (§&nbsp;25 Abs.&nbsp;2 Nr.&nbsp;2 TDDDG); eine Einwilligung braucht es dafür nicht.
+      </p>
+
+      <h2>Keine Cookies, kein Tracking</h2>
+      <p>
+        WohnungsCockpit setzt keine Cookies, nutzt keine Analyse- oder Werbedienste und lädt keine externen
+        Schriften oder Skripte. Alles außer dem Angebots-Feed und den Wohnungsbildern kommt direkt von der
+        Seite selbst.
+      </p>
+
+      <h2>Links zu den Anbietern</h2>
+      <p>
+        Wenn du auf „Zum Anbieter“ tippst, landest du auf der Seite des Wohnungsunternehmens. Ab da gilt
+        deren Datenschutzerklärung. WohnungsCockpit schickt keine Bewerbungen und keine Daten von dir an die
+        Anbieter, du bewirbst dich dort immer selbst.
+      </p>
+
+      <h2>Deine Rechte</h2>
+      <p>Du hast nach der DSGVO das Recht auf</p>
+      <ul>
+        <li>Auskunft über deine gespeicherten Daten (Art. 15),</li>
+        <li>Berichtigung (Art. 16) und Löschung (Art. 17),</li>
+        <li>Einschränkung der Verarbeitung (Art. 18),</li>
+        <li>Datenübertragbarkeit (Art. 20),</li>
+        <li>Widerspruch gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f (Art. 21).</li>
+      </ul>
+      <p>
+        Da ich selbst keine Daten über dich speichere, gibt es meist nichts auszukunften. Schreib mir trotzdem
+        gern an die Adresse oben.
+      </p>
+
+      <h2>Beschwerderecht</h2>
+      <p>
+        Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zuständig ist hier die
+        Berliner Beauftragte für Datenschutz und Informationsfreiheit, Alt-Moabit 59–61, 10555 Berlin,
+        <a href="https://www.datenschutz-berlin.de" target="_blank" rel="noopener noreferrer">datenschutz-berlin.de</a>.
+      </p>
+
+      <p class="mt-8 text-xs text-stone-500 dark:text-stone-400">Stand: Dezember 2026</p>
+    </main>
+  </body>
+</html>
