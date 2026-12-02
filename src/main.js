@@ -8,6 +8,8 @@ import { formatAgo, sortOffers } from './format.js';
 import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluate } from './match.js';
 import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
+import { createOnboarding } from './onboarding-sheet.js';
+import { markOnboarded, needsOnboarding } from './onboarding.js';
 import {
   BUCKETS, BUCKET_LABELS, bucketOf, loadMarks, pruneDismissed, restoreMark, saveMarks, setBucket, splitOffers,
 } from './marks.js';
@@ -327,8 +329,43 @@ function profileChanged() {
   listTimer = setTimeout(() => renderOffers(new Date()), 200);
 }
 
-const filterSheet = createFilterSheet({ profile: state.profile, onChange: profileChanged });
+let districtCounts = {};
+let filterSheet;
+// Das Filterfeld baut seine Felder einmal aus dem Profil; wird das Profil ersetzt, neu bauen.
+function buildFilterSheet() {
+  filterSheet?.remove();
+  filterSheet = createFilterSheet({ profile: state.profile, onChange: profileChanged });
+  if (Object.keys(districtCounts).length) filterSheet.setDistrictCounts(districtCounts);
+}
+buildFilterSheet();
 $('open-filter').addEventListener('click', () => filterSheet.open());
+
+// Einstieg in 3 Schritten, nur beim allerersten Öffnen (ohne Profil und Markierungen).
+// Zählt live mit, wie viele der neuen Angebote zum Entwurf passen.
+function countFor(profile) {
+  if (!state.loaded) return null;
+  const now = new Date();
+  const total = state.split.new.length;
+  if (!activeCriteria(profile).length) return { fitting: total, good: total, total };
+  const counts = countVerdicts(state.split.new.map((o) => evaluate(o, profile, now)));
+  return { fitting: counts.good + counts.partial, good: counts.good, total };
+}
+const onboarding = needsOnboarding(globalThis.localStorage, state.profile)
+  ? createOnboarding({
+    countFor,
+    onDone(profile) {
+      markOnboarded();
+      state.profile = profile;
+      saveProfile(profile);
+      buildFilterSheet();
+      state.tab = 'new';
+      if (state.loaded) render();
+      window.scrollTo({ top: 0 });
+    },
+    onSkip: () => markOnboarded(),
+  })
+  : null;
+onboarding?.open();
 
 $('toggle-hidden').addEventListener('click', () => {
   state.showHidden = !state.showHidden;
@@ -357,8 +394,10 @@ async function load() {
     // Nur bei vollständigem Feed vergessen – sonst gingen Aussortierte verloren, die bloß fehlen.
     if (offers.length && !missing && pruneDismissed(state.marks, offers)) storeMarks();
     if (offers.length && !missing && pruneViewed(state.viewed, offers, state.marks)) storeViewed();
-    filterSheet.setDistrictCounts(countByDistrict(offers));
+    districtCounts = countByDistrict(offers);
+    filterSheet.setDistrictCounts(districtCounts);
     render();
+    onboarding?.refresh(districtCounts);
     welcomeBack();
   } catch (error) {
     console.error(error);
