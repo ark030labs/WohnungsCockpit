@@ -5,7 +5,8 @@ import { fetchOffers, fetchProviderStatus } from './api.js';
 import { el } from './dom.js';
 import { offerCard } from './offer-card.js';
 import { formatAgo, sortOffers } from './format.js';
-import { applicationsCsv, csvFilename } from './export-csv.js';
+import { applicationsCsv } from './export-csv.js';
+import { exportFilename } from './applications-table.js';
 import { activeCriteria, compareMatches, countByDistrict, countVerdicts, evaluate } from './match.js';
 import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
@@ -157,7 +158,9 @@ function renderOffers(now) {
   $('offers').replaceChildren(...visible.map((o) => card(o, tab, now)));
   $('hidden-offers').replaceChildren(...(state.showHidden ? hidden.map((o) => card(o, tab, now)) : []));
 
-  $('export-box').classList.toggle('hidden', tab !== 'applied' || all.length === 0);
+  const exportable = tab === 'applied' && all.length > 0;
+  $('export-box').classList.toggle('hidden', !exportable);
+  $('export-box').classList.toggle('flex', exportable);
   $('hidden-box').classList.toggle('hidden', hidden.length === 0);
   $('toggle-hidden').textContent = state.showHidden
     ? `${hidden.length} unpassende wieder ausblenden`
@@ -210,15 +213,21 @@ $('toast-undo').addEventListener('click', () => {
 });
 
 // Bewerbungen als Datei speichern (Nachweis für Beratungsstellen). Bleibt im Browser, nichts geht an den Server.
-$('export-csv').addEventListener('click', () => {
-  const blob = new Blob([applicationsCsv(state.split.applied, state.marks)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
+function download(data, type, filename) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
   const link = el('a');
-  Object.assign(link, { href: url, download: csvFilename(new Date()) });
+  Object.assign(link, { href: url, download: filename });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('export-xlsx').addEventListener('click', async () => {
+  const { applicationsXlsx, XLSX_TYPE } = await import('./export-xlsx.js');
+  download(applicationsXlsx(state.split.applied, state.marks), XLSX_TYPE, exportFilename('xlsx'));
+});
+$('export-csv').addEventListener('click', () => {
+  download(applicationsCsv(state.split.applied, state.marks), 'text/csv;charset=utf-8', exportFilename('csv'));
 });
 
 const MOVE_TEXT = {
