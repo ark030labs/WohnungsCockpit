@@ -5,7 +5,7 @@ import { OFFER_FIELDS } from "../lib/offer.js";
 import { externalIdFromUrl, parseDetailPage, parseSearchPage, SEARCH_URL } from "../providers/berlinovo.js";
 
 // Echte Seiten von berlinovo.de, gespeichert am 2026-11-12 (nur Zentrale und Team-Postfach).
-// search-1.html: Seite 1 von 14 · search-last.html: Seite 14 (6 Angebote)
+// list.json: 4 Einträge der JSON-Trefferliste vom 2026-12-02 (je nur das erste Bild)
 const fixture = (name) => readFileSync(new URL(`./fixtures/berlinovo/${name}`, import.meta.url), "utf8");
 const DETAIL = "https://www.berlinovo.de/wohnung-id/";
 const IMAGES = "https://www.berlinovo.de/sites/default/files/styles/object_details_main/public/images/wohnungen/";
@@ -18,19 +18,25 @@ test("Kennung aus dem Link", () => {
   assert.equal(externalIdFromUrl(SEARCH_URL), null);
 });
 
-test("Trefferliste Seite 1: 10 Angebote, nächste Seite, Gesamtzahl", () => {
-  const page = parseSearchPage(fixture("search-1.html"));
-  assert.equal(page.detailUrls.length, 10);
-  for (const url of page.detailUrls) assert.match(url, /^https:\/\/www\.berlinovo\.de\/wohnung-id\/[\d-]+$/);
-  assert.equal(page.nextPageUrl, "https://www.berlinovo.de/de/wohnungen/suche?page=1");
-  assert.equal(page.totalCount, 136);
+test("Trefferliste (JSON): alle Angebote, kein Weiterblättern", () => {
+  const page = parseSearchPage(fixture("list.json"));
+  assert.deepEqual(page.detailUrls, [
+    `${DETAIL}3038-2011-488`, `${DETAIL}3033-2009-265`, `${DETAIL}3010-2129-12`, `${DETAIL}1100-2505-1416`
+  ]);
+  assert.equal(page.nextPageUrl, null);
+  assert.equal(page.totalCount, null);
 });
 
-test("Trefferliste letzte Seite: keine nächste Seite", () => {
-  const page = parseSearchPage(fixture("search-last.html"), `${SEARCH_URL}?page=13`);
-  assert.equal(page.detailUrls.length, 6);
-  assert.equal(page.nextPageUrl, null);
-  assert.equal(page.totalCount, 136);
+test("Trefferliste: fremde oder kaputte Einträge werden übergangen, doppelte zählen einmal", () => {
+  const text = JSON.stringify({ items: [
+    { url: "/wohnung-id/1-2-3" }, { url: "/wohnung-id/1-2-3" }, { url: "/de/wohnen/mieter" }, { title: "ohne url" }, null
+  ] });
+  assert.deepEqual(parseSearchPage(text).detailUrls, [`${DETAIL}1-2-3`]);
+});
+
+test("Trefferliste: HTML statt JSON (Seite umgebaut) ist ein Fehler, keine leere Liste", () => {
+  assert.throws(() => parseSearchPage("<html><body>Wartung</body></html>"), /kein JSON/);
+  assert.throws(() => parseSearchPage(JSON.stringify({ error: "x" })), /ohne Liste/);
 });
 
 test("Angebot ohne Servicepauschale: alle Felder", () => {

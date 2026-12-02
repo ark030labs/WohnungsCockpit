@@ -1,8 +1,12 @@
-// berlinovo: Trefferliste und Angebote als HTML (Drupal).
+// berlinovo: Trefferliste als JSON, Angebote als HTML (Drupal).
 //
-// Trefferliste: 10 Angebote pro Seite, weiter über den Link mit rel="next" (…/suche?page=1, ab 0
-// gezählt). Die Reihenfolge ist beim Blättern stabil (Test 2026-11-12: 14 Seiten, 136 verschiedene
-// Angebote, zweimal gleich). Wer nur Seite 1 liest, sieht 10 von 136.
+// Trefferliste: Seit 30.11.2026 zeigt die Suchseite (/de/wohnen/mieter/wohnungssuche) die
+// Wohnungen nicht mehr als HTML, sondern lädt sie per Skript aus einer JSON-Liste mit allen
+// Wohnungen auf einmal (kein Blättern). Die alte Adresse /de/wohnungen/suche leitet nur noch auf
+// eine Übersicht mit einer einzigen Vorschau-Wohnung weiter. Die Seite nennt die Liste unter
+// backend.berlinovo.de, ruft sie aber über die eigene Domain ab (backend.… leitet kaputt weiter).
+// Je Eintrag u. a. "url": "/wohnung-id/3038-2011-488" – dieselben Kennungen wie vorher
+// (Test 2026-12-02: 142 Einträge, alle schon bekannt).
 //
 // Angebotsseite: beschriftete Felder (Adresse, Bruttogesamtmiete, Warmmiete, Heizkosten, Kaltmiete,
 // Nebenkosten, Servicepauschale, Wohnfläche, Zimmer, Etage, Bezug/Verfügbar ab, Baujahr).
@@ -18,14 +22,14 @@
 
 import { createOffer } from "../lib/offer.js";
 import {
-  absoluteUrl, decodeHtmlEntities, findLinks, findNearLabel, htmlToLines, normalizeWhitespace,
+  absoluteUrl, decodeHtmlEntities, findNearLabel, htmlToLines, normalizeWhitespace,
   parseArea, parseAvailableFrom, parseBuildYear, parseFloor, parseMoney, parseRooms, parseWbs
 } from "../lib/parse-helpers.js";
 
 export const PROVIDER = "berlinovo";
 export const BASE_URL = "https://www.berlinovo.de/";
-/** Seite 1 der Trefferliste (alle Wohnungen, ohne Filter). */
-export const SEARCH_URL = "https://www.berlinovo.de/de/wohnungen/suche";
+/** Trefferliste: alle Wohnungen als JSON (dieselbe Liste, die die Suchseite per Skript lädt). */
+export const SEARCH_URL = "https://www.berlinovo.de/de/json/apartments";
 
 const DETAIL_PATH = /^\/wohnung-id\/([\w-]+)\/?$/;
 
@@ -39,27 +43,29 @@ export function externalIdFromUrl(url) {
 }
 
 /**
- * Liest eine Seite der Trefferliste.
+ * Liest die Trefferliste (JSON-Text). Gleiche Rückgabe wie bei den HTML-Anbietern, damit der
+ * Abruf sie gleich behandeln kann: eine einzige „Seite“, kein Weiterblättern, keine Gesamtzahl
+ * (die Liste ist die Gesamtzahl).
+ * Kein JSON oder keine Liste → Fehler, damit der Durchgang als Fehler zählt statt als leere Liste.
  *
- * @param {string} html
- * @param {string} [pageUrl]  Adresse dieser Seite (für relative Links)
- * @returns {{ detailUrls: string[], nextPageUrl: string|null, totalCount: number|null }}
+ * @param {string} text
+ * @returns {{ detailUrls: string[], nextPageUrl: null, totalCount: null }}
  */
-export function parseSearchPage(html, pageUrl = SEARCH_URL) {
+export function parseSearchPage(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("Trefferliste ist kein JSON (Seite umgebaut?)");
+  }
+  const items = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : null;
+  if (!items) throw new Error("Trefferliste: JSON ohne Liste (Seite umgebaut?)");
   const detailUrls = new Set();
-  for (const { url } of findLinks(html, pageUrl)) {
+  for (const item of items) {
+    const url = typeof item?.url === "string" ? absoluteUrl(item.url, BASE_URL) : null;
     if (url && DETAIL_PATH.test(new URL(url).pathname)) detailUrls.add(url);
   }
-  const next = [...String(html ?? "").matchAll(/<a\b[^>]*>/gi)]
-    .map(([tag]) => tag)
-    .find((tag) => /\brel\s*=\s*["']next["']/i.test(tag));
-  const nextHref = next?.match(/\bhref\s*=\s*["']([^"']*)["']/i)?.[1];
-  const count = htmlToLines(html).map((line) => line.match(/^(\d+) Ergebnisse? gefunden$/)).find(Boolean);
-  return {
-    detailUrls: [...detailUrls],
-    nextPageUrl: nextHref ? absoluteUrl(decodeHtmlEntities(nextHref), pageUrl) : null,
-    totalCount: count ? Number(count[1]) : null
-  };
+  return { detailUrls: [...detailUrls], nextPageUrl: null, totalCount: null };
 }
 
 /** Unter „Adresse“: "Tollensestraße 22", "12619 Berlin", "Deutschland". */

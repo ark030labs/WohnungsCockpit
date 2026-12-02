@@ -18,6 +18,15 @@ test("Kennung aus dem Link", () => {
   assert.equal(externalIdFromUrl(SEARCH_URL), null);
 });
 
+test("Kennungen mit Endung (seit 27.11.: „-vms“, „-deal“), aber keine Menü-Links", () => {
+  assert.equal(externalIdFromUrl(`${DETAIL}6027-32595-0101-0001-vms/`), "6027-32595-0101-0001-vms");
+  assert.equal(externalIdFromUrl(`${DETAIL}6011-31045-0252-deal/`), "6011-31045-0252-deal");
+  const html = ["6027-32595-0101-0001-vms", "6011-31045-0252-deal", "0100-01008-0202-0042", "wohnung", "gewerbe", "parken"]
+    .map((path) => `<a href="${DETAIL}${path}/">x</a>`).join("");
+  assert.deepEqual(parseSearchPage(html).detailUrls.map(externalIdFromUrl),
+    ["6027-32595-0101-0001-vms", "6011-31045-0252-deal", "0100-01008-0202-0042"]);
+});
+
 test("Trefferliste Seite 1: 20 Angebote, nächste Seite, Gesamtzahl", () => {
   const page = parseSearchPage(fixture("search-1.html"));
   assert.equal(page.detailUrls.length, 20);

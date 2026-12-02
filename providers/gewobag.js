@@ -5,6 +5,10 @@
 // Die Reihenfolge ist beim Blättern stabil (Test 2026-11-12: 6 Seiten, 104 verschiedene Angebote).
 // Wer nur Seite 1 liest, sieht 20 von 104.
 //
+// Kennung: meist „0100-01008-0202-0042“. Seit 27.11. gibt es auch welche mit Endung, z. B.
+// „6027-32595-0101-0001-vms“ (Studierenden-Apartments) oder „6011-31045-0252-deal“ (nur drei
+// Zahlengruppen). Ihre Angebotsseiten sehen genauso aus und werden gleich gelesen.
+//
 // Angebotsseite: beschriftete Felder (Grundmiete, VZ Betriebskosten kalt/warm, Gesamtmiete,
 // Anschrift, Bezirk/Ortsteil, Etage, Anzahl Zimmer, Fläche in m², Frei ab, Baujahr).
 // Gewobag nennt Bezirk und Ortsteil selbst („Spandau / Haselhorst“) – die werden übernommen.
@@ -28,7 +32,7 @@ export const BASE_URL = "https://www.gewobag.de/";
 export const SEARCH_URL = "https://www.gewobag.de/fuer-mietinteressentinnen/suche/wohnung/"
   + "?gesamtmiete_von&gesamtmiete_bis=&zimmer_von&zimmer_bis&sort-by";
 
-const DETAIL_PATH = /^\/fuer-mietinteressentinnen\/mietangebote\/(\d{4}-\d{5}-\d{4}-\d{4})\/?$/;
+const DETAIL_PATH = /^\/fuer-mietinteressentinnen\/mietangebote\/(\d{4}-\d{5}-\d{4}(?:-\d{4})?(?:-[a-z]+)?)\/?$/;
 
 /** Kennung aus dem Link: ".../mietangebote/0100-01008-0202-0042/" → "0100-01008-0202-0042". */
 export function externalIdFromUrl(url) {

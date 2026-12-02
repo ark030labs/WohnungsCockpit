@@ -45,9 +45,11 @@ export const PROVIDERS = [
   },
   {
     name: "berlinovo",
-    url: "https://www.berlinovo.de/de/wohnungen/suche",
-    kind: "html",
-    detailPath: /^\/wohnung-id\/[^/]+\/?$/,
+    // Seit 30.11.2026 lädt die Suchseite die Wohnungen per Skript aus dieser JSON-Liste.
+    url: "https://www.berlinovo.de/de/json/apartments",
+    kind: "json",
+    countOffers: (data) =>
+      Array.isArray(data) ? data.filter((item) => /^\/wohnung-id\//.test(item?.url ?? "")).length : 0,
   },
   {
     name: "STADT UND LAND",
