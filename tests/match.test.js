@@ -18,7 +18,7 @@ test('ohne aktive Kriterien gibt es kein Urteil', () => {
   assert.equal(activeCriteria(profile({ rent: { level: 'off', max: 900 } })).length, 0);
 });
 
-test('Beispiel aus der ROADMAP', () => {
+test('Beispiel: Muss-Grenzen, Wunsch und unbekannter Wert', () => {
   const p = profile({
     rent: { level: 'must', max: 900 },
     rooms: { level: 'must', min: 2, max: 2 },

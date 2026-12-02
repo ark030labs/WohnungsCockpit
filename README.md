@@ -11,17 +11,16 @@ das für jedes Kriterium.
 - Deine Suchkriterien und Notizen bleiben in deinem Browser, nicht auf einem Server
 - Kein automatischer Bewerbungsversand: Du bewirbst dich immer selbst beim Anbieter
 
-## Stand
+## So funktioniert's
 
-Das Projekt ist ganz am Anfang. Was geplant ist und in welcher Reihenfolge, steht in der
-[ROADMAP](ROADMAP.md).
+Online: https://wohnungs-cockpit.vercel.app/
 
-Der zentrale Angebots-Feed läuft bereits: Eine Supabase Edge Function (`supabase/functions/fetch-offers`)
-ruft die Anbieter regelmäßig ab und schreibt in die Tabelle `offers`. Tabellen, Abruf-Regeln und
-Zeitplan stehen in `supabase/migrations/`, die Abruf-Logik in `lib/crawl.js`.
+Eine Supabase Edge Function (`supabase/functions/fetch-offers`) ruft die Anbieter regelmäßig ab und
+schreibt in die Tabelle `offers`. Tabellen, Abruf-Regeln und Zeitplan stehen in `supabase/migrations/`,
+die Abruf-Logik in `lib/crawl.js`, ein Parser pro Anbieter in `providers/`.
 
-Die App selbst (Phase 3) entsteht gerade: `index.html` und `src/`, gebaut mit Vite und Tailwind.
-Sie liest die Angebote direkt aus dem Feed (nur lesend) und zeigt sie als mobile Liste.
+Die App (`index.html` und `src/`, gebaut mit Vite und Tailwind) liest die Angebote direkt aus dem Feed,
+nur lesend, und zeigt sie als mobile Liste. Gefiltert und bewertet wird erst im Browser.
 
 ## App lokal starten
 

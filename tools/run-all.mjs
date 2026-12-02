@@ -1,5 +1,5 @@
 // Testlauf: ruft alle aktuellen Angebote aller 7 Anbieter ab – alle Trefferseiten und jede
-// Angebotsseite – und gibt eine Übersicht aus. Das ist der „Fertig, wenn …“-Test von Phase 1.
+// Angebotsseite – und gibt eine Übersicht aus. Prüft alle Parser gegen die echten Seiten.
 //
 // Aufruf:  node tools/run-all.mjs                 alle Anbieter
 //          node tools/run-all.mjs degewo wbm      nur diese
@@ -9,7 +9,7 @@
 // HOWOGE antwortet bei 3 gleichzeitigen Abrufen mit 429 („zu viele Anfragen“), berlinovo sperrt
 // nach ~90 schnellen Abrufen per Firewall (Sucuri, JavaScript-Prüfseite) – beide deshalb einzeln
 // und langsam. Bei 429 wird gewartet und wiederholt; bei einer Sperrseite bricht der Anbieter ab
-// (nie umgehen, sondern langsamer werden). In Phase 2 übernimmt das der Abruf in Supabase.
+// (nie umgehen, sondern langsamer werden). Im Betrieb übernimmt das der Abruf in Supabase.
 
 import { writeFile } from "node:fs/promises";
 import { mergeOffers, OFFER_FIELDS } from "../lib/offer.js";

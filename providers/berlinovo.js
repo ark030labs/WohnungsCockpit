@@ -2,7 +2,7 @@
 //
 // Trefferliste: 10 Angebote pro Seite, weiter über den Link mit rel="next" (…/suche?page=1, ab 0
 // gezählt). Die Reihenfolge ist beim Blättern stabil (Test 2026-11-12: 14 Seiten, 136 verschiedene
-// Angebote, zweimal gleich). Die alte App hat nur Seite 1 gelesen, also 10 von 136.
+// Angebote, zweimal gleich). Wer nur Seite 1 liest, sieht 10 von 136.
 //
 // Angebotsseite: beschriftete Felder (Adresse, Bruttogesamtmiete, Warmmiete, Heizkosten, Kaltmiete,
 // Nebenkosten, Servicepauschale, Wohnfläche, Zimmer, Etage, Bezug/Verfügbar ab, Baujahr).

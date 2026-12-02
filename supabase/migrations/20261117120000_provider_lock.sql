@@ -1,4 +1,4 @@
--- Sperre pro Anbieter: nie zwei Abrufe desselben Anbieters gleichzeitig (Zweitmeinung 17.11.).
+-- Sperre pro Anbieter: nie zwei Abrufe desselben Anbieters gleichzeitig.
 --
 -- pg_cron stößt den Abruf nur an und wartet nicht. Dauert ein Durchgang länger als der Takt,
 -- liefe der nächste parallel los → doppelte Last beim Anbieter, genau das, was Sperren auslöst.
