@@ -1,7 +1,8 @@
 // Filterfeld, das auf dem Handy von unten ausklappt (auf großen Bildschirmen mittig).
 // Jede Änderung wird sofort gespeichert und bewertet alle Karten neu (onChange).
 import { el } from './dom.js';
-import { CRITERIA, LEVELS, LEVEL_LABELS } from './match.js';
+import { CRITERIA, LEVELS, criterionLabel, levelLabel } from './match.js';
+import { t } from './i18n.js';
 import { DISTRICT_LOCALITIES } from '../lib/berlin-areas.js';
 
 const DISTRICTS = Object.keys(DISTRICT_LOCALITIES).sort((a, b) => a.localeCompare(b, 'de'));
@@ -15,13 +16,13 @@ const CHOICE = 'relative cursor-pointer select-none rounded-full border border-s
   + 'has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white '
   + 'dark:has-checked:border-teal-600 dark:has-checked:bg-teal-600 has-focus-visible:outline-2 has-focus-visible:outline-teal-700';
 
-// Hilfetexte und Eingabefelder pro Kriterium.
+// Hilfetexte (Schlüssel für t) und Eingabefelder pro Kriterium.
 const FIELDS = {
-  rent: { before: 'höchstens', inputs: [['max', { suffix: '€', step: 10 }]] },
-  rooms: { before: 'von', inputs: [['min', { step: 0.5 }], ['max', { step: 0.5 }]] },
-  area: { before: 'von', inputs: [['min', {}], ['max', { suffix: 'm²' }]] },
-  buildYear: { before: 'gebaut ab', inputs: [['min', { placeholder: 'z. B. 2010' }]] },
-  floor: { before: 'von', note: '0 = Erdgeschoss, -1 = Untergeschoss', inputs: [['min', {}], ['max', {}]] },
+  rent: { before: 'filter.atMost', inputs: [['max', { suffix: '€', step: 10 }]] },
+  rooms: { before: 'filter.from', inputs: [['min', { step: 0.5 }], ['max', { step: 0.5 }]] },
+  area: { before: 'filter.from', inputs: [['min', {}], ['max', { suffix: 'm²' }]] },
+  buildYear: { before: 'filter.builtFrom', inputs: [['min', { placeholder: 'filter.yearExample' }]] },
+  floor: { before: 'filter.from', note: 'filter.floorNote', inputs: [['min', {}], ['max', {}]] },
 };
 
 export function createFilterSheet({ profile, onChange }) {
@@ -55,15 +56,18 @@ export function createFilterSheet({ profile, onChange }) {
         onChange(profile);
       });
       levelInputs[key][level] = input;
-      group.append(el('label', CHOICE, input, LEVEL_LABELS[level]));
+      group.append(el('label', CHOICE, input, levelLabel(level)));
     }
     return group;
   }
 
   function numberInput(key, field, { suffix = '', step = 1, placeholder = '' }) {
     const input = el('input', INPUT);
-    Object.assign(input, { type: 'number', inputMode: 'decimal', step: String(step), min: field === 'min' && key === 'floor' ? '-1' : '0', placeholder });
-    input.setAttribute('aria-label', `${CRITERIA.find((c) => c.key === key).label} ${field === 'min' ? 'mindestens' : 'höchstens'}`);
+    Object.assign(input, {
+      type: 'number', inputMode: 'decimal', step: String(step), min: field === 'min' && key === 'floor' ? '-1' : '0',
+      placeholder: placeholder ? t(placeholder) : '',
+    });
+    input.setAttribute('aria-label', `${criterionLabel(key)} ${t(field === 'min' ? 'filter.atLeast' : 'filter.atMost')}`);
     const value = setting(key)[field];
     if (value !== undefined && value !== null) input.value = String(value);
     input.addEventListener('input', () => {
@@ -88,8 +92,9 @@ export function createFilterSheet({ profile, onChange }) {
         setting('districts').list = [...list];
         changed('districts');
       });
-      districtCounts[district] = el('span', 'ml-1 text-xs opacity-60 tabular-nums');
-      box.append(el('label', CHOICE, input, district, districtCounts[district]));
+      districtCounts[district] = el('span', 'text-xs opacity-60 tabular-nums');
+      // Flex statt Abstand per Rand: bleibt auch bei Arabisch (rechts nach links) richtig getrennt.
+      box.append(el('label', `${CHOICE} inline-flex items-center gap-1`, input, el('span', '', district), districtCounts[district]));
     }
     return box;
   }
@@ -98,10 +103,13 @@ export function createFilterSheet({ profile, onChange }) {
   // nach unten sortiert und es sähe aus, als passiere nichts. „ja“ heißt: alles kommt in Frage,
   // der Punkt filtert dann nichts – das steht als Hinweis da statt still nichts zu tun.
   function wbsControl() {
-    const box = el('div', 'flex flex-wrap items-center gap-1.5', el('span', `${MUTED} mr-1`, 'Ich habe einen WBS:'));
-    const hint = el('p', `${MUTED} basis-full`, 'Mit WBS kommen alle Wohnungen in Frage, hier wird nichts aussortiert.');
+    const explain = t('filter.wbsExplain');
+    const box = el('div', 'flex flex-wrap items-center gap-1.5',
+      explain ? el('p', `${MUTED} basis-full`, explain) : null,
+      el('span', `${MUTED} me-1`, t('filter.hasWbs')));
+    const hint = el('p', `${MUTED} basis-full`, t('filter.wbsHint'));
     hint.hidden = setting('wbs').hasWbs !== true;
-    for (const [value, label] of [[true, 'ja'], [false, 'nein']]) {
+    for (const [value, label] of [[true, t('filter.yes')], [false, t('filter.no')]]) {
       const input = el('input', 'sr-only');
       Object.assign(input, { type: 'radio', name: 'has-wbs', checked: setting('wbs').hasWbs === value });
       input.addEventListener('change', () => {
@@ -121,14 +129,14 @@ export function createFilterSheet({ profile, onChange }) {
   function dateControl() {
     const input = el('input', `${INPUT} w-auto`);
     input.type = 'date';
-    input.setAttribute('aria-label', 'Einzug spätestens am');
+    input.setAttribute('aria-label', t('filter.latestLabel'));
     if (setting('available').latest) input.value = setting('available').latest;
     input.addEventListener('change', () => {
       if (input.value) setting('available').latest = input.value;
       else delete setting('available').latest;
       changed('available');
     });
-    return el('div', 'flex items-center gap-2', el('span', MUTED, 'spätestens am'), input);
+    return el('div', 'flex items-center gap-2', el('span', MUTED, t('filter.latest')), input);
   }
 
   function valueControl(key) {
@@ -138,25 +146,25 @@ export function createFilterSheet({ profile, onChange }) {
     const { before, note, inputs } = FIELDS[key];
     const [first, second] = inputs.map(([field, options]) => numberInput(key, field, options));
     return el('div', 'flex flex-wrap items-center gap-2',
-      el('span', MUTED, before),
+      el('span', MUTED, t(before)),
       first,
-      second ? el('span', MUTED, 'bis') : null,
+      second ? el('span', MUTED, t('filter.to')) : null,
       second ?? null,
-      note ? el('span', `${MUTED} basis-full`, note) : null);
+      note ? el('span', `${MUTED} basis-full`, t(note)) : null);
   }
 
   const sections = CRITERIA.map((c) => el('fieldset', 'grid gap-2 border-b border-stone-200 py-4 last:border-0 dark:border-stone-700',
-    el('legend', 'sr-only', c.label),
+    el('legend', 'sr-only', criterionLabel(c.key)),
     el('div', 'flex flex-wrap items-center justify-between gap-2',
-      el('span', 'font-medium', c.label),
+      el('span', 'font-medium', criterionLabel(c.key)),
       levelControl(c.key)),
     valueControl(c.key)));
 
   const countLine = el('p', `${MUTED} text-center`);
-  const showButton = el('button', 'w-full rounded-xl bg-teal-700 px-4 py-3 font-medium text-white hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500', 'Anzeigen');
+  const showButton = el('button', 'w-full rounded-xl bg-teal-700 px-4 py-3 font-medium text-white hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500');
   showButton.type = 'button';
 
-  const closeButton = el('button', 'rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-700', 'Schließen');
+  const closeButton = el('button', 'rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-700', t('filter.close'));
   closeButton.type = 'button';
 
   const dialog = el('dialog',
@@ -167,13 +175,13 @@ export function createFilterSheet({ profile, onChange }) {
     'fixed inset-x-0 bottom-0 top-auto m-0 h-[88dvh] max-h-none w-full max-w-none flex-col overflow-clip rounded-t-2xl bg-white p-0 text-stone-900 open:flex '
     + 'backdrop:bg-black/40 sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[88dvh] sm:max-w-lg sm:rounded-2xl dark:bg-stone-800 dark:text-stone-100',
     el('div', 'flex items-center justify-between border-b border-stone-200 px-4 py-3 dark:border-stone-700',
-      el('h2', 'text-base font-semibold', 'Was ist dir wichtig?'),
+      el('h2', 'text-base font-semibold', t('filter.title')),
       closeButton),
     el('div', 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4',
-      el('p', `${MUTED} pt-3`, 'Pro Punkt: egal, Wunsch, wichtig oder Muss. Wohnungen, die ein Muss nicht erfüllen, passen nicht. Ist ein Muss-Wert unbekannt, steht „unklar, prüfen“ auf der Karte. Bei Wunsch und wichtig zählt „knapp daneben“ (≈) zum Teil, z. B. Miete bis 10 % drüber.'),
+      el('p', `${MUTED} pt-3`, t('filter.intro')),
       ...sections),
     el('div', 'grid gap-2 border-t border-stone-200 px-4 py-3 dark:border-stone-700', showButton, countLine));
-  dialog.setAttribute('aria-label', 'Filter');
+  dialog.setAttribute('aria-label', t('filter.label'));
 
   showButton.addEventListener('click', () => dialog.close());
   closeButton.addEventListener('click', () => dialog.close());
@@ -203,13 +211,13 @@ export function createFilterSheet({ profile, onChange }) {
     /** Live-Trefferzahl im Knopf unten. */
     update(counts, active) {
       if (!active) {
-        showButton.textContent = 'Alle Angebote anzeigen';
-        countLine.textContent = 'Noch kein Kriterium gesetzt.';
+        showButton.textContent = t('filter.showAll');
+        countLine.textContent = t('filter.noneSet');
         return;
       }
       const fitting = counts.good + counts.partial;
-      showButton.textContent = `${fitting} passende anzeigen`;
-      countLine.textContent = `${counts.good} passen gut · ${counts.partial} teilweise · ${counts.unclear} unklar · ${counts.no} passen nicht`;
+      showButton.textContent = t('filter.showFitting', { n: fitting });
+      countLine.textContent = t('filter.counts', counts);
     },
   };
 }

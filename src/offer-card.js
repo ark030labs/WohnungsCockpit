@@ -6,6 +6,8 @@ import {
   formatOnlineSince, rentChange, safeUrl,
 } from './format.js';
 import { formatViewed } from './viewed.js';
+import { criterionLabel } from './match.js';
+import { locale, t } from './i18n.js';
 
 const CHIP = 'rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600 dark:bg-stone-700 dark:text-stone-300';
 
@@ -13,7 +15,7 @@ function photo(offer) {
   const src = safeUrl(offer.image_url);
   const box = el('div', 'aspect-[2/1] w-full overflow-hidden bg-stone-200 dark:bg-stone-700');
   if (!src) {
-    box.append(el('div', 'flex h-full items-center justify-center text-sm text-stone-500 dark:text-stone-400', 'Kein Foto'));
+    box.append(el('div', 'flex h-full items-center justify-center text-sm text-stone-500 dark:text-stone-400', t('card.noPhoto')));
     return box;
   }
   const img = el('img', 'h-full w-full object-cover');
@@ -24,7 +26,7 @@ function photo(offer) {
   img.referrerPolicy = 'no-referrer';
   img.addEventListener('error', () => {
     img.remove();
-    box.append(el('div', 'flex h-full items-center justify-center text-sm text-stone-500 dark:text-stone-400', 'Foto nicht verfügbar'));
+    box.append(el('div', 'flex h-full items-center justify-center text-sm text-stone-500 dark:text-stone-400', t('card.photoFailed')));
   });
   box.append(img);
   return box;
@@ -35,38 +37,41 @@ function price(offer) {
   const cold = formatEuro(offer.rent_cold);
   const change = rentChange(offer);
   const main = warm
-    ? el('p', 'text-xl font-semibold', warm, el('span', 'ml-1 text-sm font-normal text-stone-500 dark:text-stone-400', 'warm'))
-    : el('p', 'text-xl font-semibold', cold ?? 'Miete unbekannt',
-      cold ? el('span', 'ml-1 text-sm font-normal text-stone-500 dark:text-stone-400', 'kalt, warm unbekannt') : null);
-  const extra = warm && cold ? el('p', 'text-sm text-stone-500 dark:text-stone-400', `${cold} kalt`) : null;
+    ? el('p', 'text-xl font-semibold', warm, el('span', 'ms-1 text-sm font-normal text-stone-500 dark:text-stone-400', t('card.warm')))
+    : el('p', 'text-xl font-semibold', cold ?? t('card.rentUnknown'),
+      cold ? el('span', 'ms-1 text-sm font-normal text-stone-500 dark:text-stone-400', t('card.coldWarmUnknown')) : null);
+  const extra = warm && cold ? el('p', 'text-sm text-stone-500 dark:text-stone-400', t('card.cold', { amount: cold })) : null;
   const changed = change
     ? el('p', change.direction === 'down' ? 'text-sm text-emerald-700 dark:text-emerald-400' : 'text-sm text-amber-700 dark:text-amber-400',
-      `${change.direction === 'down' ? 'Miete gesenkt' : 'Miete erhöht'}, vorher ${formatEuro(change.before)}`)
+      t(change.direction === 'down' ? 'card.rentDown' : 'card.rentUp', { amount: formatEuro(change.before) }))
     : null;
   return el('div', '', main, extra, changed);
 }
 
+// Texte über t(`verdict.${…}`) bzw. t(`reason.${…}`), hier nur die Farben.
 const VERDICTS = {
-  good: ['passt gut', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'],
-  partial: ['passt teilweise', 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200'],
-  unclear: ['unklar, prüfen', 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'],
-  no: ['passt nicht', 'bg-stone-200 text-stone-700 dark:bg-stone-700 dark:text-stone-300'],
+  good: ['bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'],
+  partial: ['bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200'],
+  unclear: ['bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'],
+  no: ['bg-stone-200 text-stone-700 dark:bg-stone-700 dark:text-stone-300'],
 };
 const REASON_STYLE = {
-  ok: ['✓', 'text-emerald-700 dark:text-emerald-400', 'erfüllt'],
-  near: ['≈', 'text-sky-700 dark:text-sky-400', 'knapp daneben'],
-  fail: ['✗', 'text-rose-700 dark:text-rose-400', 'nicht erfüllt'],
-  unknown: ['?', 'text-amber-700 dark:text-amber-400', 'unbekannt'],
+  ok: ['✓', 'text-emerald-700 dark:text-emerald-400'],
+  near: ['≈', 'text-sky-700 dark:text-sky-400'],
+  fail: ['✗', 'text-rose-700 dark:text-rose-400'],
+  unknown: ['?', 'text-amber-700 dark:text-amber-400'],
 };
 
 /** „passt gut“-Abzeichen und Begründung pro Kriterium, z. B. „✓ Warmmiete ✗ Etage ? Baujahr“. */
 function verdict(match) {
   if (!match?.verdict) return null;
-  const [label, style] = VERDICTS[match.verdict];
+  const [style] = VERDICTS[match.verdict];
+  const label = t(`verdict.${match.verdict}`);
   const reasons = match.reasons.map((r) => {
-    const [sign, color, meaning] = REASON_STYLE[r.status];
-    const item = el('li', 'whitespace-nowrap', el('span', `${color} font-semibold`, sign), ` ${r.label}`);
-    item.title = `${r.label}: ${meaning}`;
+    const [sign, color] = REASON_STYLE[r.status];
+    const name = criterionLabel(r.key);
+    const item = el('li', 'whitespace-nowrap', el('span', `${color} font-semibold`, sign), ` ${name}`);
+    item.title = `${name}: ${t(`reason.${r.status}`)}`;
     return item;
   });
   return el('div', 'flex flex-wrap items-center gap-x-3 gap-y-1',
@@ -78,17 +83,17 @@ const BUTTON = 'inline-flex items-center justify-center rounded-lg border border
   + 'hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 '
   + 'dark:border-stone-600 dark:hover:bg-stone-700';
 
-// Knöpfe pro Bereich: [Beschriftung, Ziel-Bereich]
+// Knöpfe pro Bereich: [Text-Schlüssel, Ziel-Bereich]
 const MOVES = {
-  new: [['Merken', 'saved'], ['Aussortieren', 'dismissed']],
-  saved: [['Beworben', 'applied'], ['Nicht mehr merken', 'new']],
-  dismissed: [['Zurückholen', 'new']],
-  applied: [['Zurück zu Gemerkt', 'saved']],
+  new: [['btn.save', 'saved'], ['btn.dismiss', 'dismissed']],
+  saved: [['btn.applied', 'applied'], ['btn.unsave', 'new']],
+  dismissed: [['btn.restore', 'new']],
+  applied: [['btn.backToSaved', 'saved']],
 };
 
 function formatDay(iso) {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(locale(), { day: 'numeric', month: 'numeric', year: 'numeric' });
 }
 
 // Nachfrage nach dem Besuch beim Anbieter: groß und oben in der Karte, damit man sie am Handy sofort sieht.
@@ -96,17 +101,17 @@ function askApplied(offer, onAnswer) {
   const yes = el('button',
     'flex-1 rounded-lg bg-teal-700 px-3 py-3 text-base font-semibold text-white hover:bg-teal-800 '
     + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500',
-    'Ja, beworben');
+    t('card.askYes'));
   const no = el('button',
     'rounded-lg px-3 py-3 text-sm font-medium text-teal-900 hover:bg-teal-100 '
     + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-teal-100 dark:hover:bg-teal-900',
-    'Noch nicht');
+    t('card.askNo'));
   for (const [button, applied] of [[yes, true], [no, false]]) {
     button.type = 'button';
     button.addEventListener('click', () => onAnswer(offer, applied));
   }
   return el('div', 'grid gap-2 rounded-xl bg-teal-50 p-3 dark:bg-teal-950',
-    el('p', 'font-medium text-teal-900 dark:text-teal-100', 'Du warst gerade beim Anbieter. Hast du dich beworben?'),
+    el('p', 'font-medium text-teal-900 dark:text-teal-100', t('card.askQuestion')),
     el('div', 'flex gap-2', yes, no));
 }
 
@@ -122,19 +127,21 @@ function askApplied(offer, onAnswer) {
 export function offerCard(offer, match = null, now = new Date(), {
   bucket = null, mark = null, onMove = null, viewedAt = null, asking = false, onOpen = null, onAnswer = null,
 } = {}) {
-  const facts = [formatRooms(offer.rooms), formatArea(offer.area), formatLocation(offer)].filter(Boolean).join(' · ');
+  // Jeder Wert für sich (bdi): Bei Arabisch würfelt die Schreibrichtung sonst Zahlen und Namen durcheinander.
+  const facts = [formatRooms(offer.rooms), formatArea(offer.area), formatLocation(offer)].filter(Boolean)
+    .flatMap((fact, i) => (i ? [' · ', el('bdi', '', fact)] : [el('bdi', '', fact)]));
   const chips = [
     formatAvailableFrom(offer.available_from, now),
     formatFloor(offer.floor),
-    offer.wbs_required === true ? 'WBS nötig' : offer.wbs_required === false ? 'ohne WBS' : null,
-    offer.build_year ? `Baujahr ${offer.build_year}` : null,
+    offer.wbs_required === true ? t('card.wbsNeeded') : offer.wbs_required === false ? t('card.noWbs') : null,
+    offer.build_year ? t('card.buildYear', { year: offer.build_year }) : null,
   ].filter(Boolean);
 
   const link = safeUrl(offer.url);
   const action = link
     ? Object.assign(
       el('a', 'inline-flex items-center justify-center rounded-lg bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500',
-        'Zum Anbieter'),
+        t('card.toProvider')),
       { href: link, target: '_blank', rel: 'noopener noreferrer' },
     )
     : null;
@@ -147,7 +154,7 @@ export function offerCard(offer, match = null, now = new Date(), {
   const address = [offer.street, offer.postal_code].filter(Boolean).join(', ');
 
   const moves = bucket && onMove ? MOVES[bucket].map(([label, target]) => {
-    const button = el('button', BUTTON, label);
+    const button = el('button', BUTTON, t(label));
     button.type = 'button';
     button.addEventListener('click', () => onMove(offer, target));
     return button;
@@ -155,8 +162,8 @@ export function offerCard(offer, match = null, now = new Date(), {
 
   const applied = mark?.appliedAt && bucket === 'applied' ? formatDay(mark.appliedAt) : null;
   const notes = [
-    applied ? el('span', 'font-medium text-teal-800 dark:text-teal-300', `Beworben am ${applied}`) : null,
-    offer.gone ? el('span', 'font-medium text-amber-700 dark:text-amber-400', 'nicht mehr online') : null,
+    applied ? el('span', 'font-medium text-teal-800 dark:text-teal-300', t('card.appliedOn', { date: applied })) : null,
+    offer.gone ? el('span', 'font-medium text-amber-700 dark:text-amber-400', t('card.gone')) : null,
     viewedAt ? el('span', 'text-stone-500 dark:text-stone-400', formatViewed(viewedAt, now)) : null,
   ].filter(Boolean);
 
@@ -170,8 +177,8 @@ export function offerCard(offer, match = null, now = new Date(), {
       verdict(match),
       el('div', 'flex items-start justify-between gap-3',
         price(offer),
-        el('p', 'shrink-0 text-right text-xs text-stone-500 dark:text-stone-400', offer.provider, el('br'), offer.gone ? null : formatOnlineSince(offer.first_seen_at, now))),
-      facts ? el('p', 'font-medium', facts) : null,
+        el('p', 'shrink-0 text-end text-xs text-stone-500 dark:text-stone-400', offer.provider, el('br'), offer.gone ? null : formatOnlineSince(offer.first_seen_at, now))),
+      facts.length ? el('p', 'font-medium', ...facts) : null,
       address ? el('p', 'text-sm text-stone-500 dark:text-stone-400', address) : null,
       chips.length ? el('div', 'flex flex-wrap gap-1.5', ...chips.map((c) => el('span', CHIP, c))) : null,
       offer.title ? el('p', 'line-clamp-2 text-sm text-stone-600 dark:text-stone-300', offer.title) : null,

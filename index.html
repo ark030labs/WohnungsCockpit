@@ -11,33 +11,37 @@
   <body class="bg-stone-100 text-stone-900 antialiased dark:bg-stone-900 dark:text-stone-100">
     <header class="sticky top-0 z-10 border-b border-stone-200 bg-stone-100/95 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
       <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-        <h1 class="text-lg font-semibold tracking-tight">WohnungsCockpit</h1>
-        <button id="open-filter" type="button" class="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700">
-          Filter <span id="filter-count" class="hidden rounded-full bg-teal-700 px-1.5 text-xs text-white dark:bg-teal-600"></span>
-        </button>
+        <h1 class="min-w-0 truncate text-lg font-semibold tracking-tight">WohnungsCockpit</h1>
+        <div class="flex shrink-0 items-center gap-2">
+          <span id="language"></span>
+          <button id="open-filter" type="button" class="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700">
+            <span data-i18n="header.filter">Filter</span> <span id="filter-count" class="hidden rounded-full bg-teal-700 px-1.5 text-xs text-white dark:bg-teal-600"></span>
+          </button>
+        </div>
       </div>
       <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 pb-3">
         <div class="min-w-0">
-          <p id="summary" class="text-sm font-medium" aria-live="polite">Lädt …</p>
+          <p id="summary" class="text-sm font-medium" aria-live="polite" data-i18n="header.loading">Lädt …</p>
           <p id="freshness" class="text-xs text-stone-500 dark:text-stone-400"></p>
         </div>
         <label class="flex shrink-0 items-center gap-2 text-sm">
-          <span class="sr-only">Sortieren</span>
+          <span class="sr-only" data-i18n="sort.label">Sortieren</span>
           <select id="sort" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm dark:border-stone-700 dark:bg-stone-800">
-            <option value="best">passt am besten</option>
-            <option value="newest">neueste zuerst</option>
-            <option value="cheapest">günstigste zuerst</option>
-            <option value="largest">größte zuerst</option>
+            <option value="best" data-i18n="sort.best">passt am besten</option>
+            <option value="newest" data-i18n="sort.newest">neueste zuerst</option>
+            <option value="cheapest" data-i18n="sort.cheapest">günstigste zuerst</option>
+            <option value="largest" data-i18n="sort.largest">größte zuerst</option>
           </select>
         </label>
       </div>
-      <nav id="tabs" class="mx-auto flex max-w-2xl gap-1 px-4 pb-2" role="tablist" aria-label="Bereiche"></nav>
+      <nav id="tabs" class="mx-auto flex max-w-2xl gap-1 px-4 pb-2" role="tablist" aria-label="Bereiche" data-i18n-label="tabs.label"></nav>
     </header>
 
     <main class="mx-auto max-w-2xl px-4 pb-16 pt-4">
       <div id="message" class="hidden rounded-xl bg-white p-4 text-sm shadow-sm dark:bg-stone-800"></div>
       <div id="export-box" class="mb-3 hidden flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        <button id="export-xlsx" type="button" class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700">Als Tabelle herunterladen</button>
+        <span id="export-note" class="text-xs empty:hidden text-stone-500 dark:text-stone-400" data-i18n="export.note"></span>
+        <button id="export-xlsx" type="button" class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700" data-i18n="export.button">Als Tabelle herunterladen</button>
       </div>
       <ul id="offers" class="grid gap-4"></ul>
       <div id="hidden-box" class="mt-6 hidden text-center">
@@ -45,21 +49,21 @@
       </div>
       <ul id="hidden-offers" class="mt-4 grid gap-4"></ul>
       <section id="status" class="mt-10 hidden">
-        <h2 class="mb-2 text-sm font-semibold text-stone-600 dark:text-stone-300">Stand der Anbieter</h2>
+        <h2 class="mb-2 text-sm font-semibold text-stone-600 dark:text-stone-300" data-i18n="status.title">Stand der Anbieter</h2>
         <ul id="status-list" class="divide-y divide-stone-200 rounded-xl bg-white text-sm shadow-sm dark:divide-stone-700 dark:bg-stone-800"></ul>
       </section>
     </main>
 
     <footer class="mx-auto max-w-2xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-xs text-stone-500 dark:text-stone-400">
-      <a href="/datenschutz.html" class="underline-offset-2 hover:underline">Datenschutz</a>
+      <a href="/datenschutz.html" class="underline-offset-2 hover:underline" data-i18n="footer.privacy">Datenschutz</a>
       <span aria-hidden="true" class="mx-2">·</span>
-      <a href="https://github.com/ark030labs/WohnungsCockpit" target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline">Quellcode auf GitHub</a>
+      <a href="https://github.com/ark030labs/WohnungsCockpit" target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline" data-i18n="footer.source">Quellcode auf GitHub</a>
     </footer>
 
     <div id="toast" class="pointer-events-none fixed inset-x-0 bottom-0 z-20 hidden justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]" role="status" aria-live="polite">
       <div class="pointer-events-auto flex items-center gap-4 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-stone-100 dark:text-stone-900">
         <span id="toast-text"></span>
-        <button id="toast-undo" type="button" class="font-semibold text-teal-300 underline-offset-2 hover:underline dark:text-teal-700">Rückgängig</button>
+        <button id="toast-undo" type="button" class="font-semibold text-teal-300 underline-offset-2 hover:underline dark:text-teal-700" data-i18n="toast.undo">Rückgängig</button>
       </div>
     </div>
 

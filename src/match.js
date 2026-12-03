@@ -8,9 +8,11 @@
 // Knapp daneben (nur Wunsch/wichtig, nie Muss): Liegt ein Zahlenwert knapp außerhalb, gibt es
 // anteilig Punkte – je näher, desto mehr (z. B. Warmmiete bis 10 % über der Grenze).
 import { areasForPostalCode } from '../lib/berlin-areas.js';
+import { t } from './i18n.js';
 
 export const LEVELS = ['off', 'low', 'mid', 'must'];
-export const LEVEL_LABELS = { off: 'egal', low: 'Wunsch', mid: 'wichtig', must: 'Muss' };
+/** Name einer Stufe in der gewählten Sprache. */
+export const levelLabel = (level) => t(`level.${level}`);
 const WEIGHTS = { low: 1, mid: 2 };
 const GOOD_RATIO = 2 / 3;
 
@@ -73,48 +75,48 @@ function availableBy(offer, latest, now) {
  */
 export const CRITERIA = [
   {
-    key: 'rent', label: 'Warmmiete',
+    key: 'rent',
     isSet: (v) => hasNum(v.max),
     test: (o, v) => inRange(o.rent_warm, null, v.max),
     near: (o, v) => closeness(o.rent_warm, null, v.max, (b) => b * 0.1), // 10 % mehr
   },
   {
-    key: 'rooms', label: 'Zimmer',
+    key: 'rooms',
     isSet: (v) => hasNum(v.min) || hasNum(v.max),
     test: (o, v) => inRange(o.rooms, v.min, v.max),
     near: (o, v) => closeness(o.rooms, v.min, v.max, () => 1), // ½ Zimmer daneben = halbe Punkte
   },
   {
-    key: 'area', label: 'Wohnfläche',
+    key: 'area',
     isSet: (v) => hasNum(v.min) || hasNum(v.max),
     test: (o, v) => inRange(o.area, v.min, v.max),
     near: (o, v) => closeness(o.area, v.min, v.max, (b) => b * 0.1), // 10 % Fläche
   },
   {
-    key: 'districts', label: 'Bezirk',
+    key: 'districts',
     isSet: (v) => Array.isArray(v.list) && v.list.length > 0,
     test: (o, v) => districtMatch(o, v.list),
   },
   {
-    key: 'wbs', label: 'WBS',
+    key: 'wbs',
     // Wer einen WBS hat, für den passt jede Wohnung; wer keinen hat, braucht „ohne WBS“.
     isSet: (v) => typeof v.hasWbs === 'boolean',
     test: (o, v) => (v.hasWbs ? true : o.wbs_required === null || o.wbs_required === undefined ? null : !o.wbs_required),
   },
   {
-    key: 'buildYear', label: 'Baujahr',
+    key: 'buildYear',
     isSet: (v) => hasNum(v.min),
     test: (o, v) => inRange(o.build_year, v.min, null),
     near: (o, v) => closeness(o.build_year, v.min, null, () => 5), // 5 Jahre
   },
   {
-    key: 'floor', label: 'Etage',
+    key: 'floor',
     isSet: (v) => hasNum(v.min) || hasNum(v.max),
     test: (o, v) => inRange(o.floor, v.min, v.max),
     near: (o, v) => closeness(o.floor, v.min, v.max, () => 2), // 1 Etage daneben = halbe Punkte
   },
   {
-    key: 'available', label: 'Einzug',
+    key: 'available',
     isSet: (v) => typeof v.latest === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.latest),
     test: (o, v, now) => availableBy(o, v.latest, now),
     // bis 30 Tage später als gewünscht
@@ -122,6 +124,9 @@ export const CRITERIA = [
       ? closeness(Date.parse(o.available_from), null, Date.parse(v.latest), () => 30 * DAY) : 0),
   },
 ];
+
+/** Name eines Kriteriums in der gewählten Sprache. */
+export const criterionLabel = (key) => t(`crit.${key}`);
 
 export function emptyProfile() {
   return { criteria: Object.fromEntries(CRITERIA.map((c) => [c.key, { level: 'off' }])) };
@@ -150,7 +155,7 @@ export function evaluate(offer, profile, now = new Date()) {
       credit = c.near(offer, setting, now);
       if (credit > 0) status = 'near';
     }
-    return { key: c.key, label: c.label, level: setting.level, status, credit };
+    return { key: c.key, label: criterionLabel(c.key), level: setting.level, status, credit };
   });
   if (reasons.length === 0) return { verdict: null, score: 0, reasons };
 

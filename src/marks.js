@@ -4,10 +4,13 @@
 // Bewerbungen sichtbar, auch wenn der Anbieter die Wohnung längst offline genommen hat.
 // Die Kennung (`anbieter:nummer`) ist dauerhaft gleich.
 
+import { t } from './i18n.js';
+
 const KEY = 'wohnungscockpit.marks.v1';
 
 export const BUCKETS = ['new', 'saved', 'dismissed', 'applied'];
-export const BUCKET_LABELS = { new: 'Neu', saved: 'Gemerkt', dismissed: 'Aussortiert', applied: 'Beworben' };
+/** Name eines Bereichs in der gewählten Sprache. */
+export const bucketLabel = (bucket) => t(`bucket.${bucket}`);
 const MARK_STATES = ['saved', 'dismissed', 'applied'];
 
 // Diese Felder reichen, um eine Karte auch ohne Feed zu zeigen.

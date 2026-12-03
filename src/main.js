@@ -11,8 +11,10 @@ import { loadProfile, saveProfile } from './profile.js';
 import { createFilterSheet } from './filter-sheet.js';
 import { createOnboarding } from './onboarding-sheet.js';
 import { markOnboarded, needsOnboarding } from './onboarding.js';
+import { chooseLang, getLang, isRtl, setLang, t } from './i18n.js';
+import { languageSelect } from './language-select.js';
 import {
-  BUCKETS, BUCKET_LABELS, bucketOf, loadMarks, pruneDismissed, restoreMark, saveMarks, setBucket, splitOffers,
+  BUCKETS, bucketLabel, bucketOf, loadMarks, pruneDismissed, restoreMark, saveMarks, setBucket, splitOffers,
 } from './marks.js';
 import {
   clearAsk, loadViewed, markViewed, pendingAsk, pruneViewed, saveViewed,
@@ -39,6 +41,23 @@ const state = {
   showHidden: false,
   loaded: false,
 };
+await startLanguage();
+
+// Sprache zuerst: Alles danach baut seine Texte schon in der gewählten Sprache.
+async function startLanguage() {
+  try {
+    await setLang(chooseLang());
+  } catch (error) {
+    console.error(error); // Sprachdatei nicht geladen (z. B. offline): Deutsch
+    await setLang('de');
+  }
+  const root = document.documentElement;
+  root.lang = getLang();
+  root.dir = isRtl() ? 'rtl' : 'ltr';
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+  $('language').replaceWith(languageSelect());
+}
 
 function readSort() {
   try {
@@ -85,7 +104,7 @@ function renderTabs() {
       + (active
         ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
         : 'text-stone-600 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-800'),
-      el('span', 'max-w-full truncate', BUCKET_LABELS[tab]),
+      el('span', 'max-w-full truncate', bucketLabel(tab)),
       el('span', 'tabular-nums text-xs opacity-70', String(tabCount(tab))));
     Object.assign(button, { type: 'button' });
     button.setAttribute('role', 'tab');
@@ -109,16 +128,16 @@ function renderHeader(now) {
   const total = state.split.new.length;
 
   $('summary').textContent = active
-    ? `${counts.good + counts.partial} passen · ${total} neu insgesamt`
-    : `${total} neue Angebote`;
+    ? `${t('summary.fit', { n: counts.good + counts.partial })} · ${t('summary.total', { n: total })}`
+    : t('summary.new', { n: total });
 
   const dayAgo = now - 24 * 60 * 60 * 1000;
   const fresh = state.offers.filter((o) => new Date(o.first_seen_at) >= dayAgo).length;
   const lastOk = state.status.map((s) => new Date(s.last_ok_at)).filter((d) => !Number.isNaN(d.getTime()));
   $('freshness').textContent = [
-    state.missing ? `${state.missing} Angebote nicht geladen – bitte neu laden` : null,
-    `${fresh} neu seit gestern`,
-    lastOk.length ? `aktualisiert ${formatAgo(new Date(Math.max(...lastOk)), now)}` : null,
+    state.missing ? t('fresh.missing', { n: state.missing }) : null,
+    t('fresh.new', { n: fresh }),
+    lastOk.length ? t('fresh.updated', { ago: formatAgo(new Date(Math.max(...lastOk)), now) }) : null,
   ].filter(Boolean).join(' · ');
   $('freshness').classList.toggle('text-amber-700', state.missing > 0);
 
@@ -128,12 +147,6 @@ function renderHeader(now) {
 
   filterSheet.update(counts, active > 0);
 }
-
-const EMPTY = {
-  saved: 'Noch nichts gemerkt. Tippe bei einer Wohnung unter „Neu“ auf „Merken“, dann landet sie hier – auch wenn der Anbieter sie später offline nimmt.',
-  dismissed: 'Nichts aussortiert. Was du unter „Neu“ aussortierst, landet hier und lässt sich zurückholen.',
-  applied: 'Noch keine Bewerbung eingetragen. Unter „Gemerkt“ gibt es dafür den Knopf „Beworben“; das Datum wird automatisch gespeichert.',
-};
 
 function card(offer, tab, now) {
   return offerCard(offer, state.matches.get(offer.id), now, {
@@ -162,17 +175,17 @@ function renderOffers(now) {
   $('export-box').classList.toggle('flex', exportable);
   $('hidden-box').classList.toggle('hidden', hidden.length === 0);
   $('toggle-hidden').textContent = state.showHidden
-    ? `${hidden.length} unpassende wieder ausblenden`
-    : `${hidden.length} ${hidden.length === 1 ? 'Angebot passt' : 'Angebote passen'} nicht – trotzdem zeigen`;
+    ? t('hidden.hide', { n: hidden.length })
+    : t('hidden.show', { n: hidden.length });
 
   if (tab !== 'new') {
-    showMessage(all.length ? '' : EMPTY[tab]);
+    showMessage(all.length ? '' : t(`empty.${tab}`));
   } else if (!state.offers.length) {
-    showMessage('Gerade sind keine Angebote online. Die Liste füllt sich von selbst, sobald die Anbieter neue Wohnungen einstellen.');
+    showMessage(t('msg.noOffers'));
   } else if (!all.length) {
-    showMessage('Du hast alle aktuellen Angebote schon einsortiert. Neue Wohnungen erscheinen hier, sobald die Anbieter sie einstellen.');
+    showMessage(t('msg.allSorted'));
   } else if (!visible.length) {
-    showMessage('Zu deinen Einstellungen passt gerade kein Angebot. Lockere einen Muss-Punkt im Filter, oder schau später wieder rein – neue Wohnungen kommen laufend dazu.');
+    showMessage(t('msg.noneFit'));
   } else {
     showMessage('');
   }
@@ -181,11 +194,11 @@ function renderOffers(now) {
 function renderStatus(now) {
   const rows = state.status.map((s) => {
     const stale = !s.last_ok_at || now - new Date(s.last_ok_at) > STALE_AFTER_MS;
-    const when = s.last_ok_at ? `erfolgreich ${formatAgo(s.last_ok_at, now)}` : 'noch kein erfolgreicher Abruf';
+    const when = s.last_ok_at ? t('status.ok', { ago: formatAgo(s.last_ok_at, now) }) : t('status.never');
     return el('li', 'flex items-center justify-between gap-3 px-4 py-2',
       el('span', 'font-medium', s.provider),
-      el('span', stale ? 'text-right text-amber-700 dark:text-amber-400' : 'text-right text-stone-500 dark:text-stone-400',
-        `${s.active_offers} Angebote · ${when}`));
+      el('span', stale ? 'text-end text-amber-700 dark:text-amber-400' : 'text-end text-stone-500 dark:text-stone-400',
+        t('status.row', { n: Number(s.active_offers) || 0, when })));
   });
   $('status-list').replaceChildren(...rows);
   $('status').classList.toggle('hidden', rows.length === 0);
@@ -226,13 +239,9 @@ $('export-xlsx').addEventListener('click', async () => {
   download(applicationsXlsx(state.split.applied, state.marks), XLSX_TYPE, exportFilename('xlsx'));
 });
 
-const MOVE_TEXT = {
-  new: 'Zurück unter „Neu“', saved: 'Gemerkt', dismissed: 'Aussortiert', applied: 'Als Bewerbung eingetragen',
-};
-
 function storeMarks() {
   if (!saveMarks(state.marks)) {
-    showMessage('Achtung: Dein Browser speichert gerade nichts. Merken und Aussortieren gelten nur bis zum Neuladen.');
+    showMessage(t('msg.noStorage'));
   }
 }
 
@@ -249,7 +258,7 @@ function move(offer, target) {
   const previous = setBucket(state.marks, offer, target, new Date());
   storeMarks();
   refresh();
-  showToast(MOVE_TEXT[target], () => {
+  showToast(t(`moved.${target}`), () => {
     restoreMark(state.marks, offer.id, previous);
     storeMarks();
     refresh();
@@ -280,7 +289,7 @@ function answered(offer, applied) {
   const previous = setBucket(state.marks, offer, 'applied', new Date());
   storeMarks();
   refresh();
-  showToast(MOVE_TEXT.applied, () => {
+  showToast(t('moved.applied'), () => {
     restoreMark(state.marks, offer.id, previous);
     storeMarks();
     state.viewed.ask = ask;
@@ -421,7 +430,7 @@ async function load() {
   } catch (error) {
     console.error(error);
     $('summary').textContent = '';
-    showMessage('Die Angebote konnten gerade nicht geladen werden. Bitte später noch einmal versuchen.');
+    showMessage(t('msg.loadFailed'));
   }
 }
 
