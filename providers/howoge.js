@@ -69,7 +69,9 @@ export function parseSearchList(json) {
       rooms: item.rooms,
       area: item.area,
       wbsRequired: wbsFromList(item.wbs),
-      imageUrl: item.image ? new URL(item.image, BASE_URL).toString() : null
+      imageUrl: item.image ? new URL(item.image, BASE_URL).toString() : null,
+      latitude: item.lat,
+      longitude: item.lng
     }));
   }
   return offers;

@@ -50,3 +50,7 @@ node tools/run-all.mjs
 ## Lizenz
 
 [MIT](LICENSE)
+
+Die Ortsteil-Grenzen in `lib/berlin-ortsteile-geo.js` stammen aus dem Geoportal Berlin (ALKIS
+Ortsteile, aufbereitet von der Technologiestiftung Berlin), Datenlizenz Deutschland – Zero –
+Version 2.0. Neu erzeugen mit `node tools/build-ortsteile.mjs`.

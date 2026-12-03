@@ -63,6 +63,8 @@ test("Erster Durchgang WBM: Liste + alle neuen Angebotsseiten, Fehler einer Seit
   assert.equal(result.run.listed, 3);
   assert.equal(result.run.totalCount, 3);
   assert.equal(calls.length, 4);
+  // Gebietsname aus der Liste („Mitte“) klärt die Grenz-PLZ 10179 der Angebotsseite B
+  assert.equal(result.offers.find((o) => o.id === id(WBM_B)).district, "Mitte");
 });
 
 test("Folgedurchgang WBM: bekannte Angebote werden nicht erneut gelesen", async () => {

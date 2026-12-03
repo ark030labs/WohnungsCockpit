@@ -27,8 +27,24 @@ test("Trefferliste: 3 Angebote, keine weitere Seite, Gesamtzahl", () => {
       `${DETAIL}wbs-160-180-220-perfekt-fuer-kleine-familien-3-zimmer-wohnung-mit-balkon/`
     ],
     nextPageUrl: null,
-    totalCount: 3
+    totalCount: 3,
+    areaByUrl: {
+      [`${DETAIL}1-zimmer-wohnung-in-neukoelln-wbs-160-180-220-erforderlich/`]: "Neukölln",
+      [`${DETAIL}exklusive-4-zimmer-wohnung-mit-dachterrasse-in-mitte/`]: "Mitte",
+      [`${DETAIL}wbs-160-180-220-perfekt-fuer-kleine-familien-3-zimmer-wohnung-mit-balkon/`]: "Spandau"
+    }
   });
+});
+
+test("Gebietsname aus der Trefferliste klärt Grenz-PLZ (10179: Mitte oder Friedrichshain)", () => {
+  const url = `${DETAIL}exklusive-4-zimmer-wohnung-mit-dachterrasse-in-mitte/`;
+  const withHint = parseDetailPage(url, fixture("detail-ohne-wbs.html"), { areaHints: ["Mitte"] });
+  assert.equal(withHint.postalCode, "10179");
+  assert.equal(withHint.district, "Mitte");
+  const without = parseDetailPage(url, fixture("detail-ohne-wbs.html"));
+  assert.equal(without.district, null);
+  // Passt der Name nicht zur PLZ, wird er ignoriert.
+  assert.equal(parseDetailPage(url, fixture("detail-ohne-wbs.html"), { areaHints: ["Spandau"] }).district, null);
 });
 
 test("Trefferliste: Blätter-Widget wie bei degewo", () => {

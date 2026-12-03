@@ -8,7 +8,7 @@
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { crawlProvider, PROVIDERS } from "../../../lib/crawl.js";
-import { checkCronSecret, fetchAllPages } from "../../../lib/edge-guards.js";
+import { checkCronSecret, fetchAllPages, knownOffers } from "../../../lib/edge-guards.js";
 
 // Sperre pro Anbieter: länger als ein Durchgang (Zeitbudget 100 s, bisher längster Lauf 106 s),
 // aber kürzer als der kürzeste Takt (3 Min.) – eine liegengebliebene Sperre kostet so
@@ -69,12 +69,20 @@ Deno.serve(async (request) => {
 async function runCrawl(db: SupabaseClient, key: string, providerName: string) {
   // Seitenweise: die API liefert pro Anfrage höchstens 1000 Zeilen, ein festes .range() würde
   // still abschneiden. Nach id sortiert, damit keine Zeile doppelt kommt oder fehlt.
-  let rows: { id: string; details_checked_at: string | null; gone_at: string | null }[];
+  let rows: {
+    id: string;
+    details_checked_at: string | null;
+    first_seen_at: string | null;
+    gone_at: string | null;
+    rent_cold: number | null;
+    rent_warm: number | null;
+    postal_code: string | null;
+  }[];
   try {
     rows = await fetchAllPages((from: number, to: number) =>
       db
         .from("offers")
-        .select("id, details_checked_at, gone_at")
+        .select("id, details_checked_at, first_seen_at, gone_at, rent_cold, rent_warm, postal_code")
         .eq("provider", providerName)
         .order("id")
         .range(from, to)
@@ -82,7 +90,8 @@ async function runCrawl(db: SupabaseClient, key: string, providerName: string) {
   } catch (error) {
     return json({ error: (error as Error).message }, 500);
   }
-  const known = new Map(rows.map((row) => [row.id, row.details_checked_at ? Date.parse(row.details_checked_at) : null]));
+  // Unvollständig gelesene Angebote (keine Miete/Adresse) zählen nach 30 Min. wieder als ungelesen.
+  const known = knownOffers(rows, Date.now());
   const activeCount = rows.filter((row) => row.gone_at === null).length;
 
   const result = await crawlProvider(key, { known, activeCount });

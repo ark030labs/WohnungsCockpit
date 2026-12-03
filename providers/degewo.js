@@ -13,6 +13,7 @@
 
 import { createOffer } from "../lib/offer.js";
 import {
+  findCoordinates,
   absoluteUrl, decodeHtmlEntities, findLinks, findNearLabel, findNextPageUrl, getMetaContent,
   htmlToLines, normalizeWhitespace,
   parseArea, parseAvailableFrom, parseBuildYear, parseFloor, parseMoney, parseRooms, parseWbs
@@ -120,6 +121,7 @@ export function parseDetailPage(url, html) {
     buildYear: findNearLabel(details, ["Baujahr"], (text) => parseBuildYear(text)),
     availableFrom: findNearLabel(details, ["frei ab"], parseAvailableFrom),
     wbsRequired,
-    imageUrl: getMetaContent(html, "og:image")
+    imageUrl: getMetaContent(html, "og:image"),
+    ...findCoordinates(html) // nur für Bezirk/Ortsteil, wenn der Anbieter keinen nennt
   });
 }

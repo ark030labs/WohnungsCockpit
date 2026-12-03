@@ -63,3 +63,28 @@ test("resolveArea: außerhalb Berlins kein Nachschlagen", () => {
   assert.deepEqual(resolveArea({ postalCode: "10115", city: "Falkensee" }), { district: null, locality: null });
   assert.deepEqual(resolveArea({ postalCode: "16341", city: "Panketal", locality: "Zepernick" }), { district: null, locality: "Zepernick" });
 });
+
+test("resolveArea: Lage klärt Grenz-PLZ, aber nur passend zur PLZ", () => {
+  // 12623 = Kaulsdorf, Köpenick oder Mahlsdorf (zwei Bezirke)
+  assert.deepEqual(resolveArea({ postalCode: "12623", city: "Berlin" }), { district: null, locality: null });
+  assert.deepEqual(resolveArea({ postalCode: "12623", city: "Berlin", pointLocality: "Mahlsdorf" }),
+    { district: "Marzahn-Hellersdorf", locality: "Mahlsdorf" });
+  // Koordinate passt nicht zur PLZ (z. B. falsch verortet) → lieber nichts
+  assert.deepEqual(resolveArea({ postalCode: "12623", city: "Berlin", pointLocality: "Wedding" }), { district: null, locality: null });
+  // Anbieter-Angabe gewinnt
+  assert.deepEqual(resolveArea({ postalCode: "12623", city: "Berlin", locality: "Kaulsdorf", pointLocality: "Mahlsdorf" }),
+    { district: "Marzahn-Hellersdorf", locality: "Kaulsdorf" });
+  // außerhalb Berlins nie
+  assert.deepEqual(resolveArea({ postalCode: "14612", city: "Falkensee", pointLocality: "Spandau" }), { district: null, locality: null });
+  // Grenzdaten kennen Schlachtensee noch nicht → bei Nikolassee nur der Bezirk
+  assert.equal(resolveArea({ postalCode: "14129", city: "Berlin", pointLocality: "Nikolassee" }).locality, null);
+  assert.equal(resolveArea({ postalCode: "14129", city: "Berlin", pointLocality: "Nikolassee" }).district, "Steglitz-Zehlendorf");
+});
+
+test("resolveArea: Hinweise nur, wenn amtlich und passend zur PLZ", () => {
+  assert.deepEqual(resolveArea({ postalCode: "10249", city: "Berlin", hints: ["Friedrichshain"] }),
+    { district: "Friedrichshain-Kreuzberg", locality: "Friedrichshain" });
+  assert.deepEqual(resolveArea({ postalCode: "10249", city: "Berlin", hints: ["Niederschöneweide 2"] }), { district: null, locality: null });
+  // „Mitte“ ist Bezirk und Ortsteil → nur der Bezirk
+  assert.deepEqual(resolveArea({ postalCode: "10179", city: "Berlin", hints: ["Mitte"] }), { district: "Mitte", locality: null });
+});

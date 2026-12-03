@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MIN_SECRET_LENGTH, checkCronSecret, fetchAllPages } from "../lib/edge-guards.js";
+import { MIN_SECRET_LENGTH, checkCronSecret, fetchAllPages, knownOffers } from "../lib/edge-guards.js";
 
 const GOOD = "x".repeat(MIN_SECRET_LENGTH);
 
@@ -81,4 +81,25 @@ test("fetch-offers nutzt die Bausteine und kein festes .range() mehr", () => {
   assert.match(source, /fetchAllPages\(/);
   assert.doesNotMatch(source, /\.range\(\s*\d/);
   assert.doesNotMatch(source, /!==\s*secret/);
+});
+
+test("knownOffers: unvollständig gelesene Angebote nach 30 Min. nochmal lesen, nur in der ersten Woche", () => {
+  const now = Date.parse("2026-12-03T08:00:00Z");
+  const at = (minutesAgo) => new Date(now - minutesAgo * 60_000).toISOString();
+  const rows = [
+    { id: "ok", details_checked_at: at(60), first_seen_at: at(60), rent_warm: 700, rent_cold: 500, postal_code: "12623" },
+    { id: "ohne-miete", details_checked_at: at(60), first_seen_at: at(60), rent_warm: null, rent_cold: null, postal_code: "12623" },
+    { id: "ohne-adresse", details_checked_at: at(45), first_seen_at: at(45), rent_warm: 700, rent_cold: null, postal_code: null },
+    { id: "gerade-gelesen", details_checked_at: at(10), first_seen_at: at(60), rent_warm: null, rent_cold: null, postal_code: null },
+    { id: "alt", details_checked_at: at(60), first_seen_at: at(8 * 24 * 60), rent_warm: null, rent_cold: null, postal_code: null },
+    { id: "nie-gelesen", details_checked_at: null, first_seen_at: at(60), rent_warm: null, rent_cold: null, postal_code: null }
+  ];
+  const known = knownOffers(rows, now);
+  assert.equal(known.get("ok"), now - 60 * 60_000);
+  assert.equal(known.get("ohne-miete"), null);
+  assert.equal(known.get("ohne-adresse"), null);
+  assert.equal(known.get("gerade-gelesen"), now - 10 * 60_000);
+  assert.equal(known.get("alt"), now - 60 * 60_000);
+  assert.equal(known.get("nie-gelesen"), null);
+  assert.ok(known.has("nie-gelesen"));
 });
