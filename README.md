@@ -1,5 +1,15 @@
 # WohnungsCockpit
 
+> **In English:** WohnungsCockpit is a free, open-source web app for people looking for a flat in Berlin.
+> It automatically collects the current listings of Berlin's seven state-owned housing companies
+> (degewo, WBM, Gewobag, GESOBAU, HOWOGE, berlinovo, STADT UND LAND) and ranks them against your own
+> search profile (rent, rooms, districts, WBS housing permit and more), explaining for every criterion
+> why a flat fits or not. No account, no tracking: your profile and notes stay in your browser, and you
+> always apply directly with the landlord. Built with vanilla JavaScript, Vite and Tailwind; the feed
+> runs on Supabase Edge Functions with one parser per provider.
+>
+> Try it: https://wohnungs-cockpit.vercel.app/
+
 Eine kostenlose, quelloffene Web-App für Wohnungssuchende in Berlin.
 
 WohnungsCockpit sammelt automatisch die aktuellen Angebote der landeseigenen Wohnungsunternehmen
