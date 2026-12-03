@@ -37,6 +37,8 @@ Hosting: Vercel, Auto-Deploy von `main`, Build = `npm test && npm run build` (ro
 | `src/onboarding.js` / `onboarding-sheet.js` | Einstieg in 3 Schritten: Logik / Oberfläche |
 | `src/filter-sheet.js` | Filterfeld (`<dialog>`, von unten) |
 | `src/offer-card.js`, `src/format.js`, `src/dom.js` | Karte, Anzeige-Formatierung, `el()`-Helfer |
+| `src/i18n.js` + `src/i18n/<sprache>.js` | Sprachen der Oberfläche: `t(key, vars)`, Mehrzahl per `Intl.PluralRules`, Wahl in localStorage, sonst Browsersprache. `de.js` = Standard und Rückfall, andere Sprachen lazy geladen. Arabisch = `dir="rtl"` |
+| `src/language-select.js` | Sprachumschalter (Kopfzeile + Einstieg), lädt nach der Wahl die Seite neu |
 | `src/applications-table.js`, `src/xlsx.js`, `src/export-xlsx.js` | Excel-Export der Bewerbungen (eigener .xlsx-Schreiber, lazy geladen) |
 | `src/style.css` | Tailwind-Einstieg |
 | `datenschutz.html` | Datenschutzseite (bei neuen externen Diensten mitziehen) |
@@ -73,5 +75,8 @@ Function-Deploy: `npx supabase functions deploy fetch-offers --no-verify-jwt --u
 - Aufruf-Key ist klein (`?provider=gewobag`, Keys von `PROVIDERS`), in `provider_runs` steht aber `PROVIDER` aus dem
   Parser, case-sensitive (`Gewobag`, `HOWOGE`, `STADT UND LAND`, `berlinovo`).
 - `parseAddress` ist in Fließtext unzuverlässig: Adressen möglichst aus Feldern/JSON des Anbieters.
-- Code, Kommentare, Commits und Oberfläche auf Deutsch.
+- Code, Kommentare und Commits auf Deutsch. Oberflächentexte nie direkt in den Code: Schlüssel in
+  `src/i18n/de.js` anlegen und in allen Sprachdateien ergänzen (`tests/i18n.test.js` prüft gleiche Schlüssel
+  und Platzhalter). Anbieterdaten (Titel, Adressen, Bezirke), Datenschutzseite und Excel-Export bleiben deutsch.
+- Für Arabisch (rechts nach links) logische Tailwind-Klassen nehmen: `ms-`/`me-`/`text-end` statt `ml-`/`mr-`/`text-right`.
 - Dieses Repo ist öffentlich: keine Pläne, Session-Notizen, Zweitmeinungen oder Secrets hier.

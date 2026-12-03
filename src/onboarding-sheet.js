@@ -3,6 +3,8 @@
 // lässt das Profil, wie es ist (onSkip).
 import { el } from './dom.js';
 import { DISTRICT_LOCALITIES } from '../lib/berlin-areas.js';
+import { locale, t } from './i18n.js';
+import { languageSelect } from './language-select.js';
 import {
   RENT_CHOICES, ROOM_CHOICES, emptyAnswers, pickRooms, profileFromAnswers, roomSelected,
 } from './onboarding.js';
@@ -18,7 +20,7 @@ const BUTTON = 'rounded-xl px-4 py-3 font-medium';
 const PRIMARY = `${BUTTON} flex-1 bg-teal-700 text-white hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500`;
 const SECONDARY = `${BUTTON} text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-700`;
 
-const euro = (n) => `${n.toLocaleString('de-DE')} €`;
+const euro = (n) => `${n.toLocaleString(locale())} €`;
 
 /**
  * @param {object} options
@@ -44,15 +46,15 @@ export function createOnboarding({ countFor, onDone, onSkip }) {
     return el('label', 'relative mt-2 flex cursor-pointer items-start gap-3 rounded-xl bg-stone-100 p-3 text-sm dark:bg-stone-900',
       input,
       el('span', 'mt-0.5 h-5 w-9 shrink-0 rounded-full bg-stone-300 p-0.5 transition-colors peer-checked:bg-teal-700 peer-focus-visible:outline-2 peer-focus-visible:outline-teal-700 dark:bg-stone-600 dark:peer-checked:bg-teal-600 '
-        + '[&>span]:block [&>span]:h-4 [&>span]:w-4 [&>span]:rounded-full [&>span]:bg-white [&>span]:transition-transform peer-checked:[&>span]:translate-x-4',
+        + '[&>span]:block [&>span]:h-4 [&>span]:w-4 [&>span]:rounded-full [&>span]:bg-white [&>span]:transition-transform peer-checked:[&>span]:translate-x-4 rtl:peer-checked:[&>span]:-translate-x-4',
       el('span', '')),
-      el('span', '', el('span', 'font-medium', 'Muss sein. '), text));
+      el('span', '', el('span', 'font-medium', t('ob.must')), ' ', text));
   }
 
   function rentStep() {
     const input = el('input', 'w-32 rounded-lg border border-stone-300 bg-white px-3 py-2 text-lg dark:border-stone-600 dark:bg-stone-900');
-    Object.assign(input, { type: 'number', inputMode: 'numeric', min: '0', step: '10', placeholder: 'z. B. 900' });
-    input.setAttribute('aria-label', 'Warmmiete höchstens in Euro');
+    Object.assign(input, { type: 'number', inputMode: 'numeric', min: '0', step: '10', placeholder: t('ob.rentExample') });
+    input.setAttribute('aria-label', t('ob.rentLabel'));
     if (answers.rent.max) input.value = String(answers.rent.max);
 
     const chips = RENT_CHOICES.map((value) => {
@@ -72,11 +74,11 @@ export function createOnboarding({ countFor, onDone, onSkip }) {
     });
 
     return [
-      el('h2', 'text-2xl font-semibold tracking-tight', 'Wie viel Miete geht höchstens?'),
-      el('p', MUTED, 'Warmmiete, also mit Nebenkosten und Heizung.'),
-      el('div', 'flex items-center gap-2 pt-2', el('span', MUTED, 'höchstens'), input, el('span', MUTED, '€ im Monat')),
+      el('h2', 'text-2xl font-semibold tracking-tight', t('ob.rentTitle')),
+      el('p', MUTED, t('ob.rentHint')),
+      el('div', 'flex items-center gap-2 pt-2', el('span', MUTED, t('ob.atMost')), input, el('span', MUTED, t('ob.perMonth'))),
       el('div', 'flex flex-wrap gap-2', ...chips.map((c) => c.label)),
-      mustToggle('rent', 'Teurere Wohnungen gar nicht zeigen. Sonst stehen sie nur weiter unten, bis 10 % drüber zählt noch halb.'),
+      mustToggle('rent', t('ob.rentMust')),
     ];
   }
 
@@ -99,10 +101,10 @@ export function createOnboarding({ countFor, onDone, onSkip }) {
     }
     sync();
     return [
-      el('h2', 'text-2xl font-semibold tracking-tight', 'Wie viele Zimmer?'),
-      el('p', MUTED, 'Eine Zahl antippen, oder zwei für einen Bereich, z. B. 2 bis 3.'),
+      el('h2', 'text-2xl font-semibold tracking-tight', t('ob.roomsTitle')),
+      el('p', MUTED, t('ob.roomsHint')),
       box,
-      mustToggle('rooms', 'Andere Zimmerzahlen gar nicht zeigen. Sonst zählt ein halbes Zimmer daneben noch halb.'),
+      mustToggle('rooms', t('ob.roomsMust')),
     ];
   }
 
@@ -119,14 +121,14 @@ export function createOnboarding({ countFor, onDone, onSkip }) {
         updateFooter();
       });
       const count = districtCounts[district];
-      box.append(el('label', CHIP, input, district,
-        count === undefined ? null : el('span', 'ml-1.5 text-sm opacity-60 tabular-nums', String(count))));
+      box.append(el('label', `${CHIP} inline-flex items-center gap-1.5`, input, el('span', '', district),
+        count === undefined ? null : el('span', 'text-sm opacity-60 tabular-nums', String(count))));
     }
     return [
-      el('h2', 'text-2xl font-semibold tracking-tight', 'Welche Bezirke?'),
-      el('p', MUTED, 'So viele du magst. Die Zahl sagt, wie viele Wohnungen dort gerade frei sind. Nichts gewählt heißt: ganz Berlin.'),
+      el('h2', 'text-2xl font-semibold tracking-tight', t('ob.districtsTitle')),
+      el('p', MUTED, t('ob.districtsHint')),
       box,
-      mustToggle('districts', 'Nur diese Bezirke zeigen. Sonst stehen andere nur weiter unten.'),
+      mustToggle('districts', t('ob.districtsMust')),
     ];
   }
 
@@ -139,15 +141,15 @@ export function createOnboarding({ countFor, onDone, onSkip }) {
 
   const progress = el('div', 'flex flex-1 gap-1.5');
   const stepLabel = el('p', `${MUTED} mt-4`);
-  const skipButton = el('button', 'rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-700', 'Überspringen');
+  const skipButton = el('button', 'rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-700', t('ob.skip'));
   skipButton.type = 'button';
   const intro = el('p', 'mb-6 rounded-xl bg-teal-50 p-3 text-sm text-teal-900 dark:bg-teal-950 dark:text-teal-100',
-    'Drei kurze Fragen, dann stehen die passenden Wohnungen ganz oben. Alles bleibt nur auf diesem Gerät und lässt sich jederzeit im Filter ändern.');
+    t('ob.intro'));
   const body = el('div', 'grid gap-3');
   const content = el('div', 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4', stepLabel, intro, body);
   const countLine = el('p', `${MUTED} text-center`);
   countLine.setAttribute('aria-live', 'polite');
-  const backButton = el('button', SECONDARY, 'Zurück');
+  const backButton = el('button', SECONDARY, t('ob.back'));
   backButton.type = 'button';
   const nextButton = el('button', PRIMARY);
   nextButton.type = 'button';
@@ -155,28 +157,29 @@ export function createOnboarding({ countFor, onDone, onSkip }) {
   const dialog = el('dialog',
     'fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-clip bg-white p-0 text-stone-900 open:flex '
     + 'backdrop:bg-black/40 sm:m-auto sm:h-[min(44rem,92dvh)] sm:max-w-lg sm:rounded-2xl dark:bg-stone-800 dark:text-stone-100',
-    el('div', 'flex items-center gap-4 px-5 pb-1 pt-[max(1rem,env(safe-area-inset-top))]', progress, skipButton),
+    // Sprache gleich hier wählbar: Der Einstieg ist das Erste, was man sieht.
+    el('div', 'flex items-center gap-3 px-5 pb-1 pt-[max(1rem,env(safe-area-inset-top))]', progress, languageSelect(), skipButton),
     content,
     el('div', 'grid gap-2 border-t border-stone-200 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-stone-700',
       countLine,
       el('div', 'flex gap-2', backButton, nextButton)));
-  dialog.setAttribute('aria-label', 'Einstieg');
+  dialog.setAttribute('aria-label', t('ob.label'));
 
   function updateFooter() {
     const answered = isAnswered[step]();
     const last = step === STEPS - 1;
     const counts = countFor(profileFromAnswers(answers));
-    if (!counts) countLine.textContent = 'Angebote werden geladen …';
-    else if (counts.good === counts.total) countLine.textContent = `${counts.total} Angebote gerade online`;
-    else countLine.textContent = `Passen gerade: ${counts.fitting} von ${counts.total}, davon ${counts.good} gut`;
-    if (last) nextButton.textContent = counts ? `${counts.fitting} Wohnungen zeigen` : 'Fertig';
-    else nextButton.textContent = answered ? 'Weiter' : 'Egal, weiter';
+    if (!counts) countLine.textContent = t('ob.loading');
+    else if (counts.good === counts.total) countLine.textContent = t('ob.online', { n: counts.total });
+    else countLine.textContent = t('ob.fitting', counts);
+    if (last) nextButton.textContent = counts ? t('ob.showN', { n: counts.fitting }) : t('ob.done');
+    else nextButton.textContent = t(answered ? 'ob.next' : 'ob.skipStep');
   }
 
   function render() {
     progress.replaceChildren(...Array.from({ length: STEPS }, (_, i) => el('span',
       `h-1.5 flex-1 rounded-full ${i <= step ? 'bg-teal-700 dark:bg-teal-500' : 'bg-stone-200 dark:bg-stone-700'}`)));
-    stepLabel.textContent = `Schritt ${step + 1} von ${STEPS}`;
+    stepLabel.textContent = t('ob.step', { step: step + 1, total: STEPS });
     intro.classList.toggle('hidden', step !== 0);
     body.replaceChildren(...STEP_BUILDERS[step]());
     backButton.classList.toggle('hidden', step === 0);
