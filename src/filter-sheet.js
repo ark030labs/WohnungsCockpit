@@ -94,17 +94,27 @@ export function createFilterSheet({ profile, onChange }) {
     return box;
   }
 
+  // „nein“ heißt: WBS-Wohnungen kann ich gar nicht mieten → gleich „Muss“, sonst würden sie nur
+  // nach unten sortiert und es sähe aus, als passiere nichts. „ja“ heißt: alles kommt in Frage,
+  // der Punkt filtert dann nichts – das steht als Hinweis da statt still nichts zu tun.
   function wbsControl() {
     const box = el('div', 'flex flex-wrap items-center gap-1.5', el('span', `${MUTED} mr-1`, 'Ich habe einen WBS:'));
+    const hint = el('p', `${MUTED} basis-full`, 'Mit WBS kommen alle Wohnungen in Frage, hier wird nichts aussortiert.');
+    hint.hidden = setting('wbs').hasWbs !== true;
     for (const [value, label] of [[true, 'ja'], [false, 'nein']]) {
       const input = el('input', 'sr-only');
       Object.assign(input, { type: 'radio', name: 'has-wbs', checked: setting('wbs').hasWbs === value });
       input.addEventListener('change', () => {
-        setting('wbs').hasWbs = value;
-        changed('wbs');
+        const s = setting('wbs');
+        s.hasWbs = value;
+        s.level = value ? 'off' : 'must';
+        levelInputs.wbs[s.level].checked = true;
+        hint.hidden = !value;
+        onChange(profile);
       });
       box.append(el('label', CHOICE, input, label));
     }
+    box.append(hint);
     return box;
   }
 

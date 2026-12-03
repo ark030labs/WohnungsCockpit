@@ -22,6 +22,7 @@
 
 import { createOffer } from "../lib/offer.js";
 import {
+  findCoordinates,
   absoluteUrl, decodeHtmlEntities, findNearLabel, htmlToLines, normalizeWhitespace,
   parseArea, parseAvailableFrom, parseBuildYear, parseFloor, parseMoney, parseRooms, parseWbs
 } from "../lib/parse-helpers.js";
@@ -127,6 +128,7 @@ export function parseDetailPage(url, html) {
     buildYear: value(["Baujahr"], (text) => parseBuildYear(text)),
     availableFrom: value(["Bezug", "Verfügbar ab"], parseAvailableFrom),
     wbsRequired: wbsRequired(title, lines),
-    imageUrl: galleryImage(html)
+    imageUrl: galleryImage(html),
+    ...findCoordinates(html) // nur für Bezirk/Ortsteil, wenn der Anbieter keinen nennt
   });
 }

@@ -11,6 +11,7 @@
 
 import { createOffer } from "../lib/offer.js";
 import {
+  findCoordinates,
   absoluteUrl, findLinks, findNearLabel, htmlToLines, normalizeWhitespace, parseAvailableFrom,
   parseArea, parseBuildYear, parseFloor, parseGermanNumber, parseMoney
 } from "../lib/parse-helpers.js";
@@ -110,6 +111,7 @@ export function parseDetailPage(url, html) {
     buildYear: findNearLabel(main, ["Baujahr"], (text) => parseBuildYear(text), { maxOffset: 1 }),
     availableFrom: findNearLabel(main, ["Frei ab"], parseAvailableFrom, { maxOffset: 1 }),
     wbsRequired: findNearLabel(main, ["WBS"], yesNo, { maxOffset: 1 }),
-    imageUrl: floorPlan ? absoluteUrl(floorPlan, BASE_URL) : null
+    imageUrl: floorPlan ? absoluteUrl(floorPlan, BASE_URL) : null,
+    ...findCoordinates(html) // nur für Bezirk/Ortsteil, wenn der Anbieter keinen nennt
   });
 }

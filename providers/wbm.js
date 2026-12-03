@@ -12,7 +12,7 @@
 
 import { createOffer } from "../lib/offer.js";
 import {
-  findLinks, findNearLabel, findNextPageUrl, getMetaContent, htmlToLines, normalizeWhitespace,
+  absoluteUrl, decodeHtmlEntities, findLinks, findNearLabel, findNextPageUrl, getMetaContent, htmlToLines, normalizeWhitespace,
   parseArea, parseAvailableFrom, parseBuildYear, parseFloor, parseMoney, parseRooms
 } from "../lib/parse-helpers.js";
 
@@ -37,12 +37,22 @@ export function externalIdFromUrl(url) {
  *
  * @param {string} html
  * @param {string} [pageUrl]  Adresse dieser Seite (für relative Links)
- * @returns {{ detailUrls: string[], nextPageUrl: string|null, totalCount: number|null }}
+ * Jeder Eintrag hat über dem Foto einen Gebietsnamen (`<div class="area">`), meist Ortsteil oder
+ * Bezirk („Friedrichshain“, „Spandau“). Die Angebotsseite selbst nennt ihn nicht. Er kommt als
+ * Hinweis in `areaByUrl` mit; createOffer nimmt ihn nur, wenn er amtlich ist und zur PLZ passt.
+ *
+ * @returns {{ detailUrls: string[], nextPageUrl: string|null, totalCount: number|null, areaByUrl: Record<string, string> }}
  */
 export function parseSearchPage(html, pageUrl = SEARCH_URL) {
   const detailUrls = new Set();
   for (const { url } of findLinks(html, pageUrl)) {
     if (url && DETAIL_PATH.test(new URL(url).pathname)) detailUrls.add(url);
+  }
+  const areaByUrl = {};
+  for (const item of String(html ?? "").split("openimmo-search-list-item").slice(1)) {
+    const area = item.match(/class="area">([^<]+)</)?.[1];
+    const href = item.match(/href="([^"]*\/angebote\/details\/[^"]*)"/)?.[1];
+    if (area && href) areaByUrl[absoluteUrl(decodeHtmlEntities(href), pageUrl)] = normalizeWhitespace(decodeHtmlEntities(area));
   }
   const count = htmlToLines(html)
     .map((line) => line.match(/^(\d+) Mietwohnung(?:en)? in Berlin$/i))
@@ -50,7 +60,8 @@ export function parseSearchPage(html, pageUrl = SEARCH_URL) {
   return {
     detailUrls: [...detailUrls],
     nextPageUrl: findNextPageUrl(html, pageUrl),
-    totalCount: count ? Number(count[1]) : null
+    totalCount: count ? Number(count[1]) : null,
+    areaByUrl
   };
 }
 
@@ -73,9 +84,10 @@ function yesNo(text) {
  *
  * @param {string} url
  * @param {string} html
+ * @param {{ areaHints?: string[] }} [fromList]  Gebietsname aus der Trefferliste (siehe oben)
  * @returns {import("../lib/offer.js").Offer}
  */
-export function parseDetailPage(url, html) {
+export function parseDetailPage(url, html, { areaHints = [] } = {}) {
   const lines = htmlToLines(html);
   // Alles ab „Besichtigungstermin anfragen“ ist das Anfrageformular (u. a. „WBS vorhanden: ja/nein“).
   const formIndex = lines.indexOf("Besichtigungstermin anfragen");
@@ -96,6 +108,7 @@ export function parseDetailPage(url, html) {
     buildYear: findNearLabel(main, ["Baujahr"], (text) => parseBuildYear(text)),
     availableFrom: findNearLabel(main, ["Bezugsfertig ab"], parseAvailableFrom),
     wbsRequired: findNearLabel(main, ["WBS erforderlich"], yesNo),
-    imageUrl: getMetaContent(html, "og:image")
+    imageUrl: getMetaContent(html, "og:image"),
+    areaHints
   });
 }

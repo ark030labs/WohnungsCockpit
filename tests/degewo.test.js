@@ -115,3 +115,12 @@ test("Kaputte oder leere Seite: Lücken statt geratener Werte, WBS unbekannt", (
     assert.equal(offer[field], null, field);
   }
 });
+
+test("Grenz-PLZ 12623: Bezirk und Ortsteil aus der Kartenposition", () => {
+  const url = "https://www.degewo.de/immosuche/details/neubau-familienfreundlich-wohnen-mahlsdorf-4-zimmer-wohnung-mit-terrasse";
+  const offer = parseDetailPage(url, fixture("detail-grenz-plz.html"));
+  assert.equal(offer.postalCode, "12623"); // Kaulsdorf, Köpenick oder Mahlsdorf
+  assert.equal(offer.district, "Marzahn-Hellersdorf");
+  assert.equal(offer.locality, "Mahlsdorf");
+  assert.equal(offer.rentWarm, 1826.69);
+});
