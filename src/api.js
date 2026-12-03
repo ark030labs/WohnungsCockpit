@@ -8,7 +8,10 @@ const OFFER_COLUMNS = [
 ].join(',');
 
 // Supabase liefert pro Anfrage höchstens 1000 Zeilen (max_rows) und schneidet still ab.
-// Darum seitenweise laden, bis die Gesamtzahl aus Content-Range erreicht ist.
+// Darum seitenweise laden, und zwar mit Fortsetzungswert statt Versatz: Jede Seite beginnt hinter
+// der letzten Zeile der vorigen (first_seen_at, id). Mit Versatz („Zeilen 1000–1999“) würden
+// Angebote übersprungen, die zwischen zwei Seiten weiter vorn verschwinden – ohne dass die
+// Gesamtzahl eine Lücke zeigt, und die App würde dann deren Markierungen vergessen.
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 50;
 
@@ -26,46 +29,44 @@ export function parseTotal(contentRange) {
   return match ? Number(match[1]) : null;
 }
 
-/**
- * Alle Zeilen einer Abfrage, Seite für Seite. Doppelte (Liste hat sich zwischen zwei Seiten
- * verschoben) werden über `id` zusammengeführt.
- * @returns {Promise<{ rows: object[], total: number }>}
- */
-export async function getAll(path, { fetchImpl = fetch, pageSize = PAGE_SIZE } = {}) {
-  const byId = new Map();
-  let received = 0;
-  let total = null;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const response = await fetchImpl(`${SUPABASE_URL}/rest/v1/${path}`, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Prefer: 'count=exact',
-        'Range-Unit': 'items',
-        Range: `${received}-${received + pageSize - 1}`,
-      },
-    });
-    if (response.status === 416) break; // Bereich hinter dem Ende: fertig
-    if (!response.ok) throw new Error(`Feed antwortet mit ${response.status}`);
-    const rows = await response.json();
-    total = parseTotal(response.headers.get('content-range')) ?? total;
-    for (const row of rows) byId.set(row.id, row);
-    received += rows.length;
-    if (rows.length === 0 || (total !== null && received >= total)) break;
-  }
-  return { rows: [...byId.values()], total: total ?? byId.size };
+/** Wert für einen PostgREST-Filter in or=(…): in Anführungszeichen, damit , . : ( ) nichts kaputt machen. */
+function quoted(value) {
+  return `"${String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+}
+
+/** Filter „hinter dieser Zeile“ für die Sortierung first_seen_at absteigend, id aufsteigend. */
+export function afterRow(row) {
+  const at = quoted(row.first_seen_at);
+  return `or=${encodeURIComponent(`(first_seen_at.lt.${at},and(first_seen_at.eq.${at},id.gt.${quoted(row.id)}))`)}`;
 }
 
 /**
- * Alle aktuell verfügbaren Angebote (gone_at ist leer).
- * `missing` > 0 heißt: Der Server nennt mehr Angebote, als angekommen sind.
+ * Alle aktuell verfügbaren Angebote (gone_at ist leer), Seite für Seite.
+ * `total` stammt aus der ersten Anfrage. `missing` > 0 heißt: Der Server nannte mehr Angebote, als
+ * angekommen sind (z. B. weil zwischendurch welche verschwunden sind). Die App vergisst dann nichts.
  */
-export async function fetchOffers(options) {
+export async function fetchOffers({ fetchImpl = fetch, pageSize = PAGE_SIZE } = {}) {
   // id als zweiter Schlüssel: viele Angebote haben denselben first_seen_at (ein Abruf = ein
-  // Zeitstempel). Ohne eindeutige Reihenfolge könnten Seitengrenzen Zeilen doppeln oder verschlucken.
-  const { rows, total } = await getAll(
-    `offers?select=${OFFER_COLUMNS}&gone_at=is.null&order=first_seen_at.desc,id.asc`, options,
-  );
-  return { offers: rows, total, missing: Math.max(0, total - rows.length) };
+  // Zeitstempel). Nur mit eindeutiger Reihenfolge ist „hinter der letzten Zeile“ eindeutig.
+  const base = `offers?select=${OFFER_COLUMNS}&gone_at=is.null&order=first_seen_at.desc,id.asc&limit=${pageSize}`;
+  const byId = new Map();
+  let total = null;
+  let last = null;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const path = last ? `${base}&${afterRow(last)}` : base;
+    const response = await fetchImpl(`${SUPABASE_URL}/rest/v1/${path}`, {
+      headers: page === 0 ? { apikey: SUPABASE_KEY, Prefer: 'count=exact' } : { apikey: SUPABASE_KEY },
+    });
+    if (!response.ok) throw new Error(`Feed antwortet mit ${response.status}`);
+    const rows = await response.json();
+    if (page === 0) total = parseTotal(response.headers.get('content-range'));
+    for (const row of rows) byId.set(row.id, row);
+    if (rows.length === 0 || (total !== null && byId.size >= total)) break;
+    last = rows[rows.length - 1];
+  }
+  const offers = [...byId.values()];
+  const count = total ?? offers.length;
+  return { offers, total: count, missing: Math.max(0, count - offers.length) };
 }
 
 /** Pro Anbieter: letzter Abruf, letzter erfolgreicher Abruf, Zahl der aktuellen Angebote. */
