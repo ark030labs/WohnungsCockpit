@@ -29,7 +29,7 @@ Hosting: Vercel, Auto-Deploy von `main`, Build = `npm test && npm run build` (ro
 | `supabase/migrations/` | Tabellen, RLS/Rechte, Zeitplan (`*_schedule.sql`), Sperre pro Anbieter |
 | `supabase/config.toml` | Nur `verify_jwt = false` für `fetch-offers` (Schutz über Header `x-cron-secret`) |
 | `src/main.js` | Einstieg der App: laden, bewerten, auf Bereiche verteilen, rendern |
-| `src/api.js` / `src/config.js` | Feed per REST (seitenweise, max. 1000 Zeilen) / URL + publishable Key (darf nur lesen) |
+| `src/api.js` / `src/config.js` | Feed per REST (seitenweise mit Fortsetzungswert, max. 1000 Zeilen pro Anfrage) / URL + publishable Key (darf nur lesen) |
 | `src/match.js` | Bewertung nach Suchprofil: Stufen egal/Wunsch/wichtig/Muss, „knapp daneben“ |
 | `src/profile.js` | Suchprofil in localStorage |
 | `src/marks.js` | Bereiche Neu/Gemerkt/Aussortiert/Beworben in localStorage |
@@ -69,6 +69,8 @@ Function-Deploy: `npx supabase functions deploy fetch-offers --no-verify-jwt --u
 - Filter nur auf Felder, die die Parser zuverlässig liefern, keine Stichwortsuche im Freitext.
 - Neue externe Quelle (Schrift, Skript, API) → CSP in `vercel.json` freigeben + `datenschutz.html`.
 - Schreiben in die DB nur Service-Rolle; anon/authenticated haben nur SELECT. Neue Tabellen in einer Migration absichern.
+- Neue Funktion in `public`: in derselben Migration `revoke execute … from public, anon, authenticated`
+  (+ `grant … to service_role`, falls die Edge Function sie braucht). `tests/migrations.test.js` prüft das.
 - Neuer Anbieter: Parser in `providers/`, in `PROVIDERS` (`lib/crawl.js`) eintragen, Fixtures + Test, Zeitplan-Migration.
 - Aufruf-Key ist klein (`?provider=gewobag`, Keys von `PROVIDERS`), in `provider_runs` steht aber `PROVIDER` aus dem
   Parser, case-sensitive (`Gewobag`, `HOWOGE`, `STADT UND LAND`, `berlinovo`).
